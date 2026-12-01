@@ -1,0 +1,2883 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOOPS 2K27 — Basketbal 2v2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 10%, #1e293b 0%, #070b14 80%);
+            color: #f8fafc;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-sport {
+            font-family: 'Oswald', sans-serif;
+            letter-spacing: 0.03em;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
+        }
+        .team-btn {
+            transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .team-btn:hover {
+            transform: translateY(-2px);
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        @keyframes pulseFire {
+            0%, 100% { box-shadow: 0 0 12px rgba(249, 115, 22, 0.5); }
+            50% { box-shadow: 0 0 24px rgba(239, 68, 68, 0.9); }
+        }
+        .on-fire-badge {
+            animation: pulseFire 1s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-2 sm:p-4">
+
+    <!-- HORNÍ LIŠTA -->
+    <header class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-red-600 flex items-center justify-center text-white font-sport font-bold text-xl shadow-lg border border-orange-300/40">
+                🏀
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-sport text-xl sm:text-2xl font-bold text-white tracking-wide">HOOPS <span class="text-orange-400">2K27</span></h1>
+                    <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40">2v2 Pro Edition</span>
+                </div>
+                <p class="text-[11px] text-slate-400 hidden sm:block">16 Týmů • Dribble Combos • 3-Streak On Fire • Offline Ready</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <!-- Stažení hry jako samostatný HTML soubor na plochu -->
+            <button id="btn-download-game" class="glass-card hover:bg-emerald-950/70 border-emerald-500/40 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-emerald-300 transition" title="Stáhne samostatný soubor HOOPS_2K27.html na plochu pro hraní bez internetu">
+                <span>💾</span>
+                <span>Stáhnout hru (HTML)</span>
+            </button>
+
+            <!-- Přidání na plochu / PWA ikona -->
+            <button id="btn-pwa-modal" class="glass-card hover:bg-sky-950/70 border-sky-500/40 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-sky-300 transition" title="Návod a instalace ikony na plochu">
+                <span>📲</span>
+                <span class="hidden md:inline">Na plochu</span>
+            </button>
+
+            <button id="btn-toggle-meter" class="glass-card hover:bg-slate-800 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-slate-200 transition" title="Vypnutí ukazatele přidá +15% k velikosti Green Window!">
+                <span id="meter-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="meter-status-text">Meter: ZAP</span>
+            </button>
+            <button id="btn-sound" class="glass-card hover:bg-slate-800 px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 text-slate-200 transition">
+                <span id="sound-icon">🔊</span>
+                <span class="hidden sm:inline" id="sound-text">Zvuk</span>
+            </button>
+            <button id="btn-open-menu" class="hidden glass-card hover:bg-slate-800 px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-300 border-amber-500/30 transition">
+                ⚙ Menu týmů
+            </button>
+        </div>
+    </header>
+
+    <!-- MODÁLNÍ OKNO: NÁVOD NA PŘIDÁNÍ NA PLOCHU + IKONA -->
+    <div id="pwa-help-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="glass-card border border-sky-500/40 rounded-2xl p-5 sm:p-6 max-w-lg w-full shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                    <img id="app-icon-preview" alt="Ikona hry HOOPS 2K27" class="w-12 h-12 rounded-xl border border-amber-400/50 shadow-lg" />
+                    <div>
+                        <h3 class="font-sport text-xl font-bold text-white uppercase">Spouštění hry z plochy</h3>
+                        <p class="text-xs text-slate-400">Hraj offline kdykoli jedním kliknutím</p>
+                    </div>
+                </div>
+                <button id="btn-close-pwa" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-300 bg-slate-900/80 p-3.5 rounded-xl border border-slate-700/70 mb-4">
+                <div>
+                    <strong class="text-emerald-400 block mb-0.5">1. Nejjednodušší cesta (Windows / macOS):</strong>
+                    Klikni na tlačítko <strong>„Stáhnout hru (HTML)“</strong> a ulož soubor <code class="text-amber-300">HOOPS_2K27.html</code> přímo na <strong>Plochu</strong>. Pak ho stačí kdykoli poklepáním otevřít i bez internetu!
+                </div>
+                <div>
+                    <strong class="text-sky-400 block mb-0.5">2. Jako aplikace s ikonou v Chrome / Edge:</strong>
+                    Klikni v pravém horním rohu prohlížeče na <strong>⋮ → Uložit a sdílet → Vytvořit zástupce</strong> (zaškrtni <em>Otevřít v okně</em>).
+                </div>
+                <div>
+                    <strong class="text-amber-400 block mb-0.5">3. Mobil / Tablet (iOS Safari & Android Chrome):</strong>
+                    Klepni na tlačítko <strong>Sdílet</strong> (nebo <strong>⋮</strong>) a zvol <strong>Přidat na plochu</strong>. Hra získá vlastní basketbalovou ikonu.
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button id="btn-download-from-modal" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+                    💾 Stáhnout HOOPS_2K27.html
+                </button>
+                <button id="btn-ok-pwa" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-xs transition">
+                    Rozumím
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HLAVNÍ KONTEJNER HRY -->
+    <main class="w-full max-w-6xl flex-grow flex flex-col items-center justify-center relative">
+
+        <!-- OBRAZOVKA VÝBĚRU TÝMŮ A NASTAVENÍ -->
+        <section id="setup-screen" class="w-full glass-card rounded-2xl overflow-hidden shadow-2xl border border-slate-700/80 z-20">
+
+            <!-- VLASTNÍ ILUSTRACE ARÉNY NA ÚVODNÍ PLOŠE MENU -->
+            <div class="relative w-full h-36 sm:h-44 overflow-hidden border-b border-slate-700/80">
+                <canvas id="hero-banner-canvas" class="w-full h-full rounded-none"></canvas>
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent flex flex-col justify-end p-4 sm:p-5">
+                    <div class="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded bg-orange-500 text-slate-950">Sezóna 2026 / 2027 • 16 Týmů</span>
+                            <h2 class="font-sport text-2xl sm:text-3xl font-bold text-white uppercase drop-shadow mt-1">Vyber svůj tým a ovládni palubovku</h2>
+                        </div>
+                        <div class="text-xs text-slate-200 bg-slate-950/75 backdrop-blur px-3 py-1.5 rounded-xl border border-orange-500/30">
+                            🔥 Dej <strong class="text-orange-400">3 koše v řadě</strong> a aktivuj <strong class="text-amber-300">ON FIRE BOOST!</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5">
+                <!-- Filtr konference (Vše / Západ / Východ) -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs text-slate-400 font-semibold mr-1">Konference:</span>
+                        <button data-conf="ALL" class="conf-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-orange-500 text-slate-950">Všech 16 týmů</button>
+                        <button data-conf="WEST" class="conf-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Západ (8)</button>
+                        <button data-conf="EAST" class="conf-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Východ (8)</button>
+                    </div>
+                    <button id="btn-random-matchup" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 transition">
+                        🎲 Náhodný duel
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+                    <!-- Výběr týmu hráče -->
+                    <div class="bg-slate-900/75 rounded-xl p-3 border border-slate-700/70">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">1. Tvůj tým (Hráč)</span>
+                            <span id="player-team-badge" class="text-xs font-sport font-bold px-2 py-0.5 rounded bg-slate-800 text-white"></span>
+                        </div>
+                        <div id="player-team-grid" class="grid grid-cols-2 gap-2 max-h-[245px] overflow-y-auto custom-scroll pr-1"></div>
+                    </div>
+
+                    <!-- Výběr týmu soupeře -->
+                    <div class="bg-slate-900/75 rounded-xl p-3 border border-slate-700/70">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-400">2. Soupeř (CPU Bot)</span>
+                            <span id="cpu-team-badge" class="text-xs font-sport font-bold px-2 py-0.5 rounded bg-slate-800 text-white"></span>
+                        </div>
+                        <div id="cpu-team-grid" class="grid grid-cols-2 gap-2 max-h-[245px] overflow-y-auto custom-scroll pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- Herní parametry -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 bg-slate-900/60 p-3 rounded-xl border border-slate-700/60">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Obtížnost Bota</label>
+                        <select id="select-difficulty" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-orange-500">
+                            <option value="rookie">Rookie (Začátečník)</option>
+                            <option value="allstar" selected>All-Star (Vyvážená)</option>
+                            <option value="hof">Hall of Fame (Výzva)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Formát zápasu</label>
+                        <select id="select-mode" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-orange-500">
+                            <option value="21" selected>Streetball do 21 bodů (1s a 2s)</option>
+                            <option value="quarters">4 Čtvrtiny (4 × 90 sekund)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Ukazatel střely (2K26)</label>
+                        <select id="select-meter-mode" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-orange-500">
+                            <option value="on" selected>Zapnutý (Zakřivený oblouk)</option>
+                            <option value="off">Vypnutý (+15% Green Window Boost!)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Přehled ovládání a driblinkových triků + Tlačítko startu -->
+                <div class="flex flex-col lg:flex-row items-center justify-between gap-3">
+                    <div class="text-[11px] text-slate-300 bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-700/70 flex flex-wrap gap-x-3 gap-y-1">
+                        <span><strong class="text-white">WASD/Šipky:</strong> Pohyb</span>
+                        <span><strong class="text-orange-400">Mezerník/J:</strong> Střela & Blok</span>
+                        <span><strong class="text-sky-400">E/K:</strong> Přihrávka & Zisk</span>
+                        <span><strong class="text-amber-300">Shift/Q:</strong> Crossover</span>
+                        <span><strong class="text-amber-300">C:</strong> Mezi nohama</span>
+                        <span><strong class="text-amber-300">X:</strong> Za zády (Step-back)</span>
+                        <span><strong class="text-amber-300">Z/R:</strong> Spin Move 360°</span>
+                    </div>
+                    <button id="btn-start-match" class="w-full lg:w-auto shrink-0 px-7 py-3 rounded-xl bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-slate-950 font-sport font-bold text-lg uppercase tracking-wider shadow-xl transition transform hover:scale-[1.02] active:scale-[0.99]">
+                        Nastoupit na palubovku 🏀
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- HERNÍ ARÉNA (CANVAS + TV SCOREBUG) -->
+        <section id="game-screen" class="hidden w-full flex flex-col items-center">
+            <!-- TV Broadcast Scorebug -->
+            <div class="w-full max-w-[1040px] glass-card rounded-2xl px-3 py-2 sm:px-5 sm:py-2.5 mb-2 flex items-center justify-between gap-2 shadow-xl border border-slate-700/80">
+                <!-- Domácí tým (Hráč) -->
+                <div class="flex items-center gap-2.5 sm:gap-3.5">
+                    <div id="hud-home-color" class="w-3 sm:w-4 h-10 rounded-md bg-amber-400 shadow"></div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="hud-home-abbr" class="font-sport text-base sm:text-xl font-bold text-white">LAG</span>
+                            <!-- Počítadlo série 1/3, 2/3, 3/3 ON FIRE -->
+                            <span id="hud-home-streak" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600">Série: 0/3</span>
+                        </div>
+                        <div id="hud-home-players" class="text-[10px] sm:text-xs text-slate-400 truncate max-w-[130px] sm:max-w-[220px]">#77 Luka Magic • #23 King James</div>
+                    </div>
+                    <div id="hud-home-score" class="font-sport text-2xl sm:text-4xl font-bold text-white ml-1 sm:ml-3 tabular-nums">0</div>
+                </div>
+
+                <!-- Středový panel: Čas, Čtvrtina, Shot Clock -->
+                <div class="flex flex-col items-center justify-center bg-slate-950/90 px-3 sm:px-5 py-1 rounded-xl border border-slate-700/90">
+                    <div class="flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-300">
+                        <span id="hud-period" class="text-amber-400">HRA DO 21</span>
+                        <span>•</span>
+                        <span id="hud-game-clock" class="font-mono text-white">STREET 2v2</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="text-[10px] text-slate-400 uppercase">Útok:</span>
+                        <span id="hud-shot-clock" class="font-mono text-sm sm:text-base font-extrabold text-orange-400 tabular-nums">24</span>
+                    </div>
+                </div>
+
+                <!-- Hostující tým (CPU) -->
+                <div class="flex items-center gap-2.5 sm:gap-3.5 text-right">
+                    <div id="hud-away-score" class="font-sport text-2xl sm:text-4xl font-bold text-white mr-1 sm:mr-3 tabular-nums">0</div>
+                    <div>
+                        <div class="flex items-center justify-end gap-1.5">
+                            <span id="hud-away-streak" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600">Série: 0/3</span>
+                            <span id="hud-away-abbr" class="font-sport text-base sm:text-xl font-bold text-white">ALM</span>
+                        </div>
+                        <div id="hud-away-players" class="text-[10px] sm:text-xs text-slate-400 truncate max-w-[130px] sm:max-w-[220px]">#1 The Alien • #4 Swipa Fox</div>
+                    </div>
+                    <div id="hud-away-color" class="w-3 sm:w-4 h-10 rounded-md bg-slate-300 shadow"></div>
+                </div>
+            </div>
+
+            <!-- Kontejner Canvasu s poměrem stran 16:9 -->
+            <div class="w-full max-w-[1040px] aspect-[16/9] max-h-[65vh] relative rounded-2xl overflow-hidden shadow-2xl border-2 border-slate-700/80 bg-slate-950">
+                <canvas id="court-canvas"></canvas>
+
+                <!-- Modální okno konce zápasu -->
+                <div id="gameover-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 z-30">
+                    <div class="glass-card border-2 border-orange-500/60 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl">
+                        <div id="end-icon" class="text-5xl mb-2">🏆</div>
+                        <h2 id="end-title" class="font-sport text-3xl font-bold text-amber-400 uppercase">VÍTĚZSTVÍ!</h2>
+                        <p id="end-subtitle" class="text-sm text-slate-300 mt-1 mb-4">Konečné skóre 21 : 16</p>
+                        <div id="end-mvp-box" class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 mb-5 text-xs text-slate-300"></div>
+                        <div class="flex gap-3 justify-center">
+                            <button id="btn-rematch" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-sport font-bold uppercase text-sm">
+                                Odveta 🏀
+                            </button>
+                            <button id="btn-back-teams" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-xs sm:text-sm">
+                                Změnit týmy
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lišta rychlých triků pod hřištěm (Desktop i Mobil) -->
+            <div class="w-full max-w-[1040px] mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
+                <div class="hidden sm:flex items-center gap-2 text-[11px] text-slate-400">
+                    <span class="font-bold text-slate-300">Driblinkové triky:</span>
+                    <button data-trick-btn="crossover" class="px-2 py-1 rounded bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-slate-700">Shift/Q: Crossover</button>
+                    <button data-trick-btn="between" class="px-2 py-1 rounded bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-slate-700">C: Mezi nohama</button>
+                    <button data-trick-btn="behind" class="px-2 py-1 rounded bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-slate-700">X: Za zády (Step-back)</button>
+                    <button data-trick-btn="spin" class="px-2 py-1 rounded bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-slate-700">Z/R: Spin 360°</button>
+                </div>
+
+                <!-- Dotyková tlačítka pro mobily / tablety -->
+                <div class="flex sm:hidden w-full items-center justify-between gap-1.5">
+                    <button data-trick-btn="crossover" class="px-2 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-[11px]">Cross</button>
+                    <button data-trick-btn="behind" class="px-2 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-[11px]">Stepback</button>
+                    <button data-trick-btn="spin" class="px-2 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-[11px]">Spin</button>
+                    <button id="touch-pass" class="px-2.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-300 font-bold text-[11px]">Pass/Steal</button>
+                    <button id="touch-shoot" class="px-3 py-2 rounded-xl bg-orange-500 text-slate-950 font-extrabold text-[11px]">STŘELA/BLOK</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /**
+         * ============================================================================
+         * 16 TÝMŮ INSPIROVANÝCH NBA SEZÓNOU 2026/2027 (ZÁPAD A VÝCHOD)
+         * ============================================================================
+         */
+        const TEAMS = [
+            // --- ZÁPADNÍ KONFERENCE (8 týmů) ---
+            {
+                id: 'lal', conf: 'WEST', city: 'Los Angeles', name: 'Gold', abbr: 'LAG',
+                primary: '#FDB927', secondary: '#552583', courtAccent: '#552583',
+                players: [
+                    { name: 'Luka Magic', number: 77, height: 1.04, speed: 82, threePt: 95, midRange: 93, dunk: 78, defense: 75, skin: '#f1c27d', hair: '#4a3728' },
+                    { name: 'King James', number: 23, height: 1.06, speed: 86, threePt: 85, midRange: 87, dunk: 96, defense: 86, skin: '#6f4e37', hair: '#18181b' }
+                ]
+            },
+            {
+                id: 'sas', conf: 'WEST', city: 'Alamo', name: 'Silver', abbr: 'ALM',
+                primary: '#C4CED4', secondary: '#111827', courtAccent: '#334155',
+                players: [
+                    { name: 'The Alien', number: 1, height: 1.16, speed: 83, threePt: 86, midRange: 87, dunk: 97, defense: 99, skin: '#6f4e37', hair: '#111111' },
+                    { name: 'Swipa Fox', number: 4, height: 0.96, speed: 98, threePt: 83, midRange: 89, dunk: 85, defense: 85, skin: '#5c3a21', hair: '#111111' }
+                ]
+            },
+            {
+                id: 'okc', conf: 'WEST', city: 'Oklahoma', name: 'Storm', abbr: 'OKC',
+                primary: '#007AC1', secondary: '#EF3B24', courtAccent: '#007AC1',
+                players: [
+                    { name: 'SGA "Maple"', number: 2, height: 0.99, speed: 94, threePt: 86, midRange: 97, dunk: 86, defense: 90, skin: '#6f4e37', hair: '#18181b' },
+                    { name: 'Chet "Tower"', number: 7, height: 1.13, speed: 81, threePt: 85, midRange: 84, dunk: 91, defense: 95, skin: '#f3d2b3', hair: '#6d4c41' }
+                ]
+            },
+            {
+                id: 'den', conf: 'WEST', city: 'Denver', name: 'Peaks', abbr: 'DEN',
+                primary: '#0E2240', secondary: '#FEC524', courtAccent: '#0E2240',
+                players: [
+                    { name: 'The Joker', number: 15, height: 1.10, speed: 76, threePt: 89, midRange: 95, dunk: 82, defense: 83, skin: '#f5cba7', hair: '#4e342e' },
+                    { name: 'Jamal "Arrow"', number: 27, height: 0.97, speed: 89, threePt: 89, midRange: 90, dunk: 82, defense: 79, skin: '#8d5524', hair: '#111111' }
+                ]
+            },
+            {
+                id: 'gsw', conf: 'WEST', city: 'Golden State', name: 'Bay', abbr: 'GSB',
+                primary: '#1D428A', secondary: '#FFC72C', courtAccent: '#1D428A',
+                players: [
+                    { name: 'Chef Curry', number: 30, height: 0.94, speed: 93, threePt: 99, midRange: 96, dunk: 70, defense: 78, skin: '#c68642', hair: '#18181b' },
+                    { name: 'Jimmy Buckets', number: 10, height: 1.03, speed: 86, threePt: 82, midRange: 91, dunk: 88, defense: 91, skin: '#6f4e37', hair: '#111111' }
+                ]
+            },
+            {
+                id: 'min', conf: 'WEST', city: 'Minnesota', name: 'Timber', abbr: 'MIN',
+                primary: '#0C2340', secondary: '#78BE20', courtAccent: '#0C2340',
+                players: [
+                    { name: 'Ant-Man', number: 5, height: 0.98, speed: 95, threePt: 89, midRange: 88, dunk: 98, defense: 87, skin: '#5c3a21', hair: '#111111' },
+                    { name: 'Stifle Tower', number: 27, height: 1.13, speed: 74, threePt: 55, midRange: 68, dunk: 93, defense: 98, skin: '#8d5524', hair: '#18181b' }
+                ]
+            },
+            {
+                id: 'dal', conf: 'WEST', city: 'Dallas', name: 'Mavericks-Star', abbr: 'DAL',
+                primary: '#00538C', secondary: '#B8C4CA', courtAccent: '#00538C',
+                players: [
+                    { name: 'Uncle Drew', number: 11, height: 0.94, speed: 95, threePt: 93, midRange: 96, dunk: 76, defense: 78, skin: '#7b5438', hair: '#111111' },
+                    { name: 'AD "The Brow"', number: 3, height: 1.10, speed: 83, threePt: 78, midRange: 86, dunk: 95, defense: 97, skin: '#6f4e37', hair: '#111111' }
+                ]
+            },
+            {
+                id: 'phx', conf: 'WEST', city: 'Phoenix', name: 'Sunburst', abbr: 'PHX',
+                primary: '#1D1160', secondary: '#E56020', courtAccent: '#1D1160',
+                players: [
+                    { name: 'D-Book', number: 1, height: 0.98, speed: 89, threePt: 91, midRange: 96, dunk: 82, defense: 79, skin: '#c68642', hair: '#18181b' },
+                    { name: 'Slim Reaper', number: 35, height: 1.11, speed: 85, threePt: 93, midRange: 98, dunk: 89, defense: 86, skin: '#5c3a21', hair: '#111111' }
+                ]
+            },
+            {
+                id: 'hou', conf: 'WEST', city: 'Houston', name: 'Rockets-Red', abbr: 'HOU',
+                primary: '#CE1141', secondary: '#000000', courtAccent: '#CE1141',
+                players: [
+                    { name: 'Alpi Sengun', number: 28, height: 1.09, speed: 78, threePt: 79, midRange: 89, dunk: 88, defense: 83, skin: '#f1c27d', hair: '#3e2723' },
+                    { name: 'JG4 Flight', number: 4, height: 0.97, speed: 96, threePt: 86, midRange: 85, dunk: 96, defense: 78, skin: '#c68642', hair: '#111111' }
+                ]
+            },
+            {
+                id: 'mem', conf: 'WEST', city: 'Memphis', name: 'Grizz-Blue', abbr: 'MEM',
+                primary: '#5D76A9', secondary: '#12173F', courtAccent: '#12173F',
+                players: [
+                    { name: 'Ja "G12"', number: 12, height: 0.95, speed: 98, threePt: 82, midRange: 87, dunk: 98, defense: 79, skin: '#7b5438', hair: '#111111' },
+                    { name: 'Block Panther', number: 13, height: 1.10, speed: 82, threePt: 84, midRange: 82, dunk: 90, defense: 96, skin: '#5c3a21', hair: '#111111' }
+                ]
+            },
+
+            // --- VÝCHODNÍ KONFERENCE (6 týmů) ---
+            {
+                id: 'bos', conf: 'EAST', city: 'Boston', name: 'Shamrocks', abbr: 'BOS',
+                primary: '#007A33', secondary: '#FFFFFF', courtAccent: '#007A33',
+                players: [
+                    { name: 'J. Tatum', number: 0, height: 1.05, speed: 87, threePt: 91, midRange: 91, dunk: 90, defense: 88, skin: '#7b5438', hair: '#18181b' },
+                    { name: 'J. Brown', number: 7, height: 1.02, speed: 91, threePt: 86, midRange: 89, dunk: 95, defense: 89, skin: '#5c3a21', hair: '#111111' }
+                ]
+            },
+            {
+                id: 'mia', conf: 'EAST', city: 'Miami', name: 'Heatwave', abbr: 'MIA',
+                primary: '#98002E', secondary: '#F9A01B', courtAccent: '#98002E',
+                players: [
+                    { name: 'Bam "Wall"', number: 13, height: 1.07, speed: 85, threePt: 76, midRange: 85, dunk: 92, defense: 96, skin: '#5c3a21', hair: '#111111' },
+                    { name: 'Boy Wonder', number: 14, height: 0.97, speed: 88, threePt: 91, midRange: 90, dunk: 76, defense: 76, skin: '#f5cba7', hair: '#5c4033' }
+                ]
+            },
+            {
+                id: 'phi', conf: 'EAST', city: 'Philly', name: 'Liberty', abbr: 'PHI',
+                primary: '#006BB6', secondary: '#ED174C', courtAccent: '#006BB6',
+                players: [
+                    { name: 'Mad Maxey', number: 0, height: 0.95, speed: 97, threePt: 90, midRange: 89, dunk: 81, defense: 80, skin: '#6f4e37', hair: '#18181b' },
+                    { name: 'The Process', number: 21, height: 1.13, speed: 76, threePt: 84, midRange: 93, dunk: 94, defense: 94, skin: '#5c3a21', hair: '#111111' }
+                ]
+            },
+            {
+                id: 'nyk', conf: 'EAST', city: 'New York', name: 'Empire', abbr: 'NYK',
+                primary: '#006BB6', secondary: '#F58426', courtAccent: '#006BB6',
+                players: [
+                    { name: 'JB "Captain"', number: 11, height: 0.94, speed: 90, threePt: 90, midRange: 94, dunk: 72, defense: 78, skin: '#7b5438', hair: '#111111' },
+                    { name: 'Big KAT', number: 32, height: 1.09, speed: 79, threePt: 91, midRange: 89, dunk: 90, defense: 83, skin: '#8d5524', hair: '#111111' }
+                ]
+            },
+            {
+                id: 'mil', conf: 'EAST', city: 'Milwaukee', name: 'Bucks-Clan', abbr: 'MIL',
+                primary: '#00471B', secondary: '#EEE1C6', courtAccent: '#00471B',
+                players: [
+                    { name: 'Greek Freak', number: 34, height: 1.11, speed: 92, threePt: 72, midRange: 80, dunk: 99, defense: 96, skin: '#5c3a21', hair: '#111111' },
+                    { name: 'Dame Time', number: 0, height: 0.94, speed: 91, threePt: 95, midRange: 92, dunk: 78, defense: 75, skin: '#7b5438', hair: '#111111' }
+                ]
+            },
+            {
+                id: 'cle', conf: 'EAST', city: 'Cleveland', name: 'Cavs-Guard', abbr: 'CLE',
+                primary: '#860038', secondary: '#FDBB30', courtAccent: '#860038',
+                players: [
+                    { name: 'Spida "45"', number: 45, height: 0.95, speed: 94, threePt: 90, midRange: 91, dunk: 94, defense: 81, skin: '#6f4e37', hair: '#111111' },
+                    { name: 'Evan "Slim"', number: 4, height: 1.10, speed: 83, threePt: 78, midRange: 82, dunk: 91, defense: 95, skin: '#7b5438', hair: '#18181b' }
+                ]
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * PWA MANIFEST, IKONA APLIKACE A STAŽENÍ OFFLINE HTML SOUBORU NA PLOCHU
+         * ============================================================================
+         */
+        function generateAppIconDataURL() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const g = c.getContext('2d');
+
+            // Pozadí ikony se zaobleným přechodem
+            const bg = g.createLinearGradient(0, 0, 256, 256);
+            bg.addColorStop(0, '#1e293b');
+            bg.addColorStop(1, '#090d16');
+            g.fillStyle = bg;
+            g.beginPath();
+            g.roundRect(0, 0, 256, 256, 52);
+            g.fill();
+
+            // Zlatý kruhový lem
+            g.strokeStyle = '#f59e0b';
+            g.lineWidth = 8;
+            g.beginPath();
+            g.arc(128, 122, 82, 0, Math.PI * 2);
+            g.stroke();
+
+            // Basketbalový míč
+            const ballGrad = g.createRadialGradient(104, 96, 12, 128, 122, 74);
+            ballGrad.addColorStop(0, '#fb923c');
+            ballGrad.addColorStop(0.65, '#ea580c');
+            ballGrad.addColorStop(1, '#7c2d12');
+            g.fillStyle = ballGrad;
+            g.beginPath();
+            g.arc(128, 122, 72, 0, Math.PI * 2);
+            g.fill();
+
+            // Švy míče
+            g.strokeStyle = '#1c1917';
+            g.lineWidth = 4.5;
+            g.beginPath();
+            g.moveTo(56, 122); g.lineTo(200, 122);
+            g.moveTo(128, 50); g.lineTo(128, 194);
+            g.arc(72, 122, 54, -Math.PI * 0.36, Math.PI * 0.36);
+            g.stroke();
+            g.beginPath();
+            g.arc(184, 122, 54, Math.PI * 0.64, Math.PI * 1.36);
+            g.stroke();
+
+            // Nápis 2K27
+            g.fillStyle = '#fbbf24';
+            g.font = 'bold 34px Oswald, Impact, sans-serif';
+            g.textAlign = 'center';
+            g.fillText('HOOPS 2K27', 128, 234);
+
+            return c.toDataURL('image/png');
+        }
+
+        function setupPWAAndManifest() {
+            try {
+                const iconUrl = generateAppIconDataURL();
+                const previewImg = document.getElementById('app-icon-preview');
+                if (previewImg) previewImg.src = iconUrl;
+
+                // Apple Touch Icon
+                const appleLink = document.createElement('link');
+                appleLink.rel = 'apple-touch-icon';
+                appleLink.href = iconUrl;
+                document.head.appendChild(appleLink);
+
+                // Dynamický Web App Manifest pro připnutí na plochu
+                const manifest = {
+                    name: 'HOOPS 2K27 — Basketbal 2v2',
+                    short_name: 'HOOPS 2K27',
+                    description: 'Plynulá 2.5D basketbalová hra s 16 týmy a NBA 2K26 Shot Meterem',
+                    start_url: '.',
+                    display: 'standalone',
+                    background_color: '#070b14',
+                    theme_color: '#ea580c',
+                    icons: [
+                        { src: iconUrl, sizes: '256x256', type: 'image/png' }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(blob);
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = manifestUrl;
+                document.head.appendChild(manifestLink);
+            } catch (err) {
+                console.warn('PWA manifest inicializace přeskočena:', err);
+            }
+        }
+
+        // Stažení kompletní samostatné hry jako HTML souboru přímo do počítače / na plochu
+        function downloadOfflineHTMLFile() {
+            // Obnovíme čistý stav HTML před exportem, aby se soubor otevřel vždy v menu
+            const cloneDoc = document.documentElement.cloneNode(true);
+            const setupEl = cloneDoc.querySelector('#setup-screen');
+            const gameEl = cloneDoc.querySelector('#game-screen');
+            const pwaEl = cloneDoc.querySelector('#pwa-help-modal');
+            const overEl = cloneDoc.querySelector('#gameover-modal');
+            const menuBtn = cloneDoc.querySelector('#btn-open-menu');
+
+            if (setupEl) setupEl.classList.remove('hidden');
+            if (gameEl) gameEl.classList.add('hidden');
+            if (pwaEl) pwaEl.classList.add('hidden');
+            if (overEl) overEl.classList.add('hidden');
+            if (menuBtn) menuBtn.classList.add('hidden');
+
+            const fullHTML = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+            const blob = new Blob([fullHTML], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'HOOPS_2K27.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        /**
+         * ============================================================================
+         * VLASTNÍ VEKTOROVÁ/CANVAS ILUSTRACE ARÉNY NA ÚVODNÍ PLOŠE MENU
+         * ============================================================================
+         */
+        function drawHeroArenaIllustration() {
+            const heroCanvas = document.getElementById('hero-banner-canvas');
+            if (!heroCanvas) return;
+            const rect = heroCanvas.parentElement.getBoundingClientRect();
+            const w = heroCanvas.width = Math.max(600, Math.floor(rect.width * window.devicePixelRatio));
+            const h = heroCanvas.height = Math.max(160, Math.floor(rect.height * window.devicePixelRatio));
+            const g = heroCanvas.getContext('2d');
+
+            // 1. Obloha / Střecha arény při západu slunce a reflektorů
+            const sky = g.createLinearGradient(0, 0, w, h);
+            sky.addColorStop(0, '#0f172a');
+            sky.addColorStop(0.45, '#431407');
+            sky.addColorStop(0.75, '#9a3412');
+            sky.addColorStop(1, '#1e1b4b');
+            g.fillStyle = sky;
+            g.fillRect(0, 0, w, h);
+
+            // 2. Zářící slunce / hlavní arénový reflektor
+            const sunX = w * 0.72;
+            const sunY = h * 0.42;
+            const sunGlow = g.createRadialGradient(sunX, sunY, 8, sunX, sunY, w * 0.28);
+            sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+            sunGlow.addColorStop(0.25, 'rgba(249, 115, 22, 0.55)');
+            sunGlow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            g.fillStyle = sunGlow;
+            g.fillRect(0, 0, w, h);
+
+            // Kužely reflektorů shora
+            g.fillStyle = 'rgba(255, 255, 255, 0.05)';
+            g.beginPath();
+            g.moveTo(w * 0.2, 0); g.lineTo(w * 0.45, h); g.lineTo(w * 0.1, h);
+            g.closePath();
+            g.fill();
+
+            // 3. Siluety tribun a fanoušků v pozadí
+            g.fillStyle = 'rgba(9, 13, 22, 0.78)';
+            g.beginPath();
+            g.moveTo(0, h * 0.65);
+            for (let x = 0; x <= w; x += 18) {
+                const wave = Math.sin(x * 0.04) * 5 + ((x / 18) % 2) * 4;
+                g.lineTo(x, h * 0.58 + wave);
+            }
+            g.lineTo(w, h);
+            g.lineTo(0, h);
+            g.closePath();
+            g.fill();
+
+            // 4. Perspektivní dřevěná palubovka dole
+            const floorGrad = g.createLinearGradient(0, h * 0.72, 0, h);
+            floorGrad.addColorStop(0, '#92400e');
+            floorGrad.addColorStop(1, '#d97706');
+            g.fillStyle = floorGrad;
+            g.fillRect(0, h * 0.74, w, h * 0.26);
+
+            g.strokeStyle = 'rgba(255,255,255,0.28)';
+            g.lineWidth = 2;
+            g.beginPath();
+            g.moveTo(0, h * 0.74); g.lineTo(w, h * 0.74);
+            g.stroke();
+
+            // 5. Detailní silueta koše napravo
+            const hoopX = w * 0.84;
+            const rimY = h * 0.46;
+            // Stojan
+            g.strokeStyle = '#090d16';
+            g.lineWidth = 8;
+            g.beginPath();
+            g.moveTo(hoopX + 35, h * 0.78);
+            g.lineTo(hoopX + 35, rimY - 22);
+            g.lineTo(hoopX + 12, rimY - 12);
+            g.stroke();
+            // Skleněná deska
+            g.fillStyle = 'rgba(255,255,255,0.22)';
+            g.strokeStyle = '#ffffff';
+            g.lineWidth = 2.5;
+            g.fillRect(hoopX + 6, rimY - 38, 8, 48);
+            g.strokeRect(hoopX + 6, rimY - 38, 8, 48);
+            // Obroučka a síťka
+            g.strokeStyle = '#ea580c';
+            g.lineWidth = 4;
+            g.beginPath();
+            g.moveTo(hoopX - 18, rimY); g.lineTo(hoopX + 6, rimY);
+            g.stroke();
+            g.strokeStyle = 'rgba(255,255,255,0.75)';
+            g.lineWidth = 1.5;
+            g.beginPath();
+            g.moveTo(hoopX - 16, rimY); g.lineTo(hoopX - 11, rimY + 20);
+            g.lineTo(hoopX - 1, rimY + 20); g.lineTo(hoopX + 4, rimY);
+            g.stroke();
+
+            // 6. Silueta smečujícího hráče ve výskoku + ohnivý basketbalový míč
+            const px = w * 0.74;
+            const py = h * 0.42;
+
+            // Ohnivá stopa za hráčem a míčem
+            const trail = g.createLinearGradient(px - 140, py + 40, px + 20, py - 15);
+            trail.addColorStop(0, 'rgba(249, 115, 22, 0)');
+            trail.addColorStop(0.6, 'rgba(249, 115, 22, 0.45)');
+            trail.addColorStop(1, 'rgba(253, 224, 71, 0.85)');
+            g.fillStyle = trail;
+            g.beginPath();
+            g.moveTo(px - 130, py + 45);
+            g.quadraticCurveTo(px - 40, py - 15, px + 25, py - 12);
+            g.lineTo(px + 20, py + 8);
+            g.closePath();
+            g.fill();
+
+            // Silueta těla smečujícího hráče
+            g.fillStyle = '#090d16';
+            g.beginPath();
+            // Hlava
+            g.arc(px - 6, py + 2, 11, 0, Math.PI * 2);
+            g.fill();
+            // Trup a paže natažená ke koši
+            g.lineWidth = 9;
+            g.strokeStyle = '#090d16';
+            g.lineCap = 'round';
+            g.beginPath();
+            g.moveTo(px - 10, py + 12);
+            g.lineTo(px - 24, py + 42); // trup
+            g.moveTo(px - 8, py + 14);
+            g.lineTo(px + 22, py - 8);  // smečující ruka
+            g.moveTo(px - 24, py + 42);
+            g.lineTo(px - 42, py + 62); // zadní noha
+            g.moveTo(px - 24, py + 42);
+            g.lineTo(px - 12, py + 66); // přední pokrčená noha
+            g.stroke();
+
+            // Ohnivý míč v ruce nad obroučkou
+            g.fillStyle = '#f97316';
+            g.beginPath();
+            g.arc(px + 26, py - 10, 10, 0, Math.PI * 2);
+            g.fill();
+            g.strokeStyle = '#fef08a';
+            g.lineWidth = 2;
+            g.stroke();
+        }
+
+        /**
+         * ============================================================================
+         * WEB AUDIO API SYNTETIZÁTOR ZVUKŮ (DRIBLINK, TRIKY, ON FIRE, SWISH, DUNK)
+         * ============================================================================
+         */
+        class HoopsAudio {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playTone(freqStart, freqEnd, duration, type = 'sine', gainVal = 0.25, delay = 0) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const t = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freqStart, t);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t + duration);
+                gain.gain.setValueAtTime(0.001, t);
+                gain.gain.linearRampToValueAtTime(gainVal, t + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + duration + 0.02);
+            }
+            playNoise(duration, filterFreq, gainVal = 0.2, delay = 0) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const t = this.ctx.currentTime + delay;
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(filterFreq, t);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(gainVal, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(t);
+            }
+            bounce() { this.playTone(135, 58, 0.08, 'sine', 0.22); }
+            pass() { this.playTone(320, 180, 0.07, 'triangle', 0.16); }
+            trick(type) {
+                if (type === 'spin') {
+                    this.playNoise(0.14, 1400, 0.22);
+                    this.playTone(260, 420, 0.14, 'triangle', 0.18);
+                } else if (type === 'behind') {
+                    this.playTone(190, 85, 0.08, 'sine', 0.25);
+                    this.playNoise(0.08, 2100, 0.18, 0.03);
+                } else {
+                    this.playNoise(0.07, 1800, 0.16);
+                    this.playTone(155, 65, 0.07, 'sine', 0.24, 0.02);
+                }
+            }
+            onFire() {
+                this.playNoise(0.45, 900, 0.32, 0);
+                this.playTone(220, 660, 0.35, 'sawtooth', 0.22, 0.05);
+                this.playTone(440, 880, 0.3, 'triangle', 0.25, 0.15);
+            }
+            greenRelease() {
+                this.playTone(587.33, 587.33, 0.12, 'triangle', 0.24, 0);
+                this.playTone(880, 880, 0.24, 'sine', 0.28, 0.07);
+            }
+            swish() {
+                this.playNoise(0.22, 2400, 0.28, 0);
+                this.playTone(523.25, 659.25, 0.18, 'sine', 0.14, 0.05);
+            }
+            rim() {
+                this.playTone(240, 110, 0.14, 'square', 0.2, 0);
+                this.playTone(145, 65, 0.11, 'sine', 0.24, 0.08);
+            }
+            dunk() {
+                this.playTone(120, 38, 0.26, 'sawtooth', 0.35, 0);
+                this.playNoise(0.25, 1600, 0.3, 0.04);
+            }
+            block() {
+                this.playTone(180, 45, 0.16, 'square', 0.3, 0);
+                this.playNoise(0.12, 1200, 0.25, 0);
+            }
+            buzzer() {
+                this.playTone(146.83, 142, 0.75, 'sawtooth', 0.28, 0);
+            }
+        }
+
+        const audio = new HoopsAudio();
+
+        /**
+         * ============================================================================
+         * HERNÍ KONFIGURACE A STAV ARÉNY (2.5D PERSPEKTIVNÍ PALUBOVKA)
+         * ============================================================================
+         */
+        const COURT = {
+            width: 1000,
+            depth: 520,
+            leftHoop: { x: 88, y: 260, rimZ: 105 },
+            rightHoop: { x: 912, y: 260, rimZ: 105 },
+            threePointRadius: 215
+        };
+
+        let selectedHomeId = 'lal';
+        let selectedAwayId = 'sas';
+        let selectedConfFilter = 'ALL';
+        let gameSettings = {
+            difficulty: 'allstar',
+            mode: '21',
+            showMeter: true
+        };
+
+        let game = null;
+        let animFrameId = null;
+        let lastTimestamp = 0;
+
+        const keys = {};
+        let isShootHeld = false;
+        let pointerTarget = null;
+        let lastTapDir = { code: '', time: 0 };
+
+        const canvas = document.getElementById('court-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // ============================================================================
+        // INICIALIZACE VÝBĚRU 16 TÝMŮ V MENU
+        // ============================================================================
+        function renderTeamSelection() {
+            const playerGrid = document.getElementById('player-team-grid');
+            const cpuGrid = document.getElementById('cpu-team-grid');
+            playerGrid.innerHTML = '';
+            cpuGrid.innerHTML = '';
+
+            const filteredTeams = selectedConfFilter === 'ALL'
+                ? TEAMS
+                : TEAMS.filter(t => t.conf === selectedConfFilter);
+
+            filteredTeams.forEach(team => {
+                const pBtn = createTeamCard(team, team.id === selectedHomeId, () => {
+                    selectedHomeId = team.id;
+                    if (selectedAwayId === selectedHomeId) {
+                        selectedAwayId = TEAMS.find(t => t.id !== selectedHomeId).id;
+                    }
+                    renderTeamSelection();
+                });
+                playerGrid.appendChild(pBtn);
+
+                const cBtn = createTeamCard(team, team.id === selectedAwayId, () => {
+                    selectedAwayId = team.id;
+                    if (selectedHomeId === selectedAwayId) {
+                        selectedHomeId = TEAMS.find(t => t.id !== selectedAwayId).id;
+                    }
+                    renderTeamSelection();
+                });
+                cpuGrid.appendChild(cBtn);
+            });
+
+            const homeT = TEAMS.find(t => t.id === selectedHomeId);
+            const awayT = TEAMS.find(t => t.id === selectedAwayId);
+            document.getElementById('player-team-badge').textContent = `${homeT.city} ${homeT.name}`;
+            document.getElementById('cpu-team-badge').textContent = `${awayT.city} ${awayT.name}`;
+        }
+
+        function createTeamCard(team, isSelected, onClick) {
+            const btn = document.createElement('button');
+            btn.className = `team-btn text-left p-2 rounded-xl border transition ${
+                isSelected
+                    ? 'bg-slate-800 border-amber-400 ring-2 ring-amber-400/40 shadow-lg'
+                    : 'bg-slate-950/60 border-slate-700/80 hover:bg-slate-800/80'
+            }`;
+            btn.innerHTML = `
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-sport font-bold text-xs sm:text-sm text-white truncate">${team.city} ${team.name}</span>
+                    <span class="w-3.5 h-3.5 shrink-0 rounded-full border border-white/30" style="background: linear-gradient(135deg, ${team.primary} 50%, ${team.secondary} 50%);"></span>
+                </div>
+                <div class="text-[10px] sm:text-[11px] text-slate-300 font-medium leading-tight">
+                    <div class="truncate">#${team.players[0].number} ${team.players[0].name}</div>
+                    <div class="text-slate-400 truncate">#${team.players[1].number} ${team.players[1].name}</div>
+                </div>
+            `;
+            btn.addEventListener('click', onClick);
+            return btn;
+        }
+
+        // ============================================================================
+        // PERSPEKTIVNÍ PROJEKCE (2.5D SVĚT -> 2D OBRAZOVKA)
+        // ============================================================================
+        function projectToScreen(x, y, z = 0) {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            const topMargin = h * 0.25;
+            const bottomMargin = h * 0.94;
+            const courtScreenHeight = bottomMargin - topMargin;
+
+            const normY = y / COURT.depth;
+            const perspectiveScale = 0.78 + normY * 0.22;
+            const centerX = w * 0.5;
+            const halfCourtW = (w * 0.44) * perspectiveScale;
+
+            const normX = (x / COURT.width) * 2 - 1;
+            const screenX = centerX + normX * halfCourtW;
+            const screenY = topMargin + normY * courtScreenHeight - z * perspectiveScale * (h / 560);
+
+            return { x: screenX, y: screenY, scale: perspectiveScale * (w / 1000) };
+        }
+
+        // ============================================================================
+        // LOGIKA ZÁPASU, HRÁČŮ, SHOT METERU A 3-STREAK ON FIRE BOOSTU
+        // ============================================================================
+        function createMatch() {
+            const homeTeam = TEAMS.find(t => t.id === selectedHomeId);
+            const awayTeam = TEAMS.find(t => t.id === selectedAwayId);
+
+            const players = [
+                createPlayerEntity(homeTeam, homeTeam.players[0], 'home', 0, 260, 200, true),
+                createPlayerEntity(homeTeam, homeTeam.players[1], 'home', 1, 310, 360, false),
+                createPlayerEntity(awayTeam, awayTeam.players[0], 'away', 0, 680, 240, false),
+                createPlayerEntity(awayTeam, awayTeam.players[1], 'away', 1, 740, 350, false)
+            ];
+
+            const crowd = [];
+            const crowdColors = ['#1e293b', '#334155', '#475569', homeTeam.primary, awayTeam.primary, '#cbd5e1'];
+            for (let row = 0; row < 4; row++) {
+                for (let col = 0; col < 38; col++) {
+                    crowd.push({
+                        nx: (col + 0.5 + (Math.random() - 0.5) * 0.4) / 38,
+                        row,
+                        color: crowdColors[Math.floor(Math.random() * crowdColors.length)],
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            return {
+                homeTeam,
+                awayTeam,
+                players,
+                score: { home: 0, away: 0 },
+                // Počítadlo série košů v řadě (při dosažení 3 = ON FIRE BOOST!)
+                streak: { home: 0, away: 0 },
+                onFireBannerTimer: 0,
+                onFireBannerText: '',
+                quarter: 1,
+                quarterTime: 90,
+                shotClock: 24,
+                buzzerLedTimer: 0,
+                ball: {
+                    x: 260,
+                    y: 200,
+                    z: 35,
+                    vx: 0,
+                    vy: 0,
+                    vz: 0,
+                    owner: players[0],
+                    state: 'held',
+                    passTarget: null,
+                    shotData: null,
+                    spin: 0,
+                    trail: []
+                },
+                shotMeter: {
+                    active: false,
+                    shooter: null,
+                    progress: 0,
+                    speed: 1.05,
+                    greenStart: 0.65,
+                    greenEnd: 0.80,
+                    contest: 0,
+                    isThree: false,
+                    isDunk: false
+                },
+                rimShake: { left: 0, right: 0 },
+                netSway: { left: 0, right: 0 },
+                floatingTexts: [],
+                particles: [],
+                cameraFlashes: [],
+                crowd,
+                crowdExcitement: 0,
+                possessionTeam: 'home',
+                inbounding: false,
+                inboundTimer: 0,
+                over: false
+            };
+        }
+
+        function createPlayerEntity(team, data, side, index, x, y, isControlled) {
+            return {
+                id: `${side}_${index}`,
+                team,
+                side,
+                index,
+                name: data.name,
+                number: data.number,
+                height: data.height,
+                stats: {
+                    speed: data.speed,
+                    threePt: data.threePt,
+                    midRange: data.midRange,
+                    dunk: data.dunk,
+                    defense: data.defense
+                },
+                skin: data.skin,
+                hair: data.hair,
+                x,
+                y,
+                z: 0,
+                vx: 0,
+                vy: 0,
+                vz: 0,
+                facing: side === 'home' ? 1 : -1,
+                stamina: 100,
+                dribblePhase: Math.random() * 6,
+                trickState: null, // { type: 'crossover'|'between'|'behind'|'spin', timer: 0.4, angle: 0 }
+                stunTimer: 0,
+                stealCooldown: 0,
+                blockCooldown: 0,
+                isControlled,
+                points: 0,
+                threesMade: 0,
+                blocksMade: 0,
+                aiDecisionTimer: 0.4 + Math.random() * 0.4
+            };
+        }
+
+        function isTeamOnFire(side) {
+            return game && game.streak[side] >= 3;
+        }
+
+        // ============================================================================
+        // MECHANIKA STŘELBY A NBA 2K26 SHOT METERU (VČETNĚ 3-STREAK ON FIRE BOOSTU)
+        // ============================================================================
+        function getControlledPlayer() {
+            return game.players.find(p => p.side === 'home' && p.isControlled) || game.players[0];
+        }
+
+        function getTargetHoop(side) {
+            return side === 'home' ? COURT.rightHoop : COURT.leftHoop;
+        }
+
+        function isThreePointPosition(x, y, side) {
+            const hoop = getTargetHoop(side);
+            const dist = Math.hypot(x - hoop.x, y - hoop.y);
+            return dist > COURT.threePointRadius;
+        }
+
+        function computeDefenderContest(shooter) {
+            const defenders = game.players.filter(p => p.side !== shooter.side);
+            let maxContest = 0;
+
+            defenders.forEach(def => {
+                // Pokud byl obránce právě rozhozen driblinkovým trikem (stunTimer > 0), nebrání vůbec!
+                if (def.stunTimer > 0) return;
+
+                const dist = Math.hypot(def.x - shooter.x, def.y - shooter.y);
+                if (dist < 85) {
+                    const baseContest = (1 - dist / 85) * 0.75;
+                    const jumpBonus = def.z > 12 ? 0.25 : 0;
+                    const heightBonus = (def.height - shooter.height) * 0.4;
+                    const defStatFactor = def.stats.defense / 100;
+                    const total = Math.max(0, Math.min(1, (baseContest + jumpBonus + heightBonus) * defStatFactor));
+                    if (total > maxContest) maxContest = total;
+                }
+            });
+
+            return maxContest;
+        }
+
+        function startPlayerShot(shooter) {
+            if (game.ball.owner !== shooter || game.ball.state !== 'held' || game.inbounding || game.over) return;
+
+            const hoop = getTargetHoop(shooter.side);
+            const distToHoop = Math.hypot(shooter.x - hoop.x, shooter.y - hoop.y);
+            const isThree = isThreePointPosition(shooter.x, shooter.y, shooter.side);
+            const isDunk = distToHoop < 95 && shooter.stamina > 12;
+            const contest = computeDefenderContest(shooter);
+
+            const relevantStat = isDunk ? shooter.stats.dunk : (isThree ? shooter.stats.threePt : shooter.stats.midRange);
+            const onFire = isTeamOnFire(shooter.side);
+
+            let windowWidth = 0.085 + (relevantStat / 100) * 0.11;
+            if (isDunk) windowWidth += 0.06;
+            if (isThree) windowWidth -= 0.025;
+            if (onFire) windowWidth *= 1.25; // +25% větší Green Window při 3-Streak On Fire!
+            if (!gameSettings.showMeter) windowWidth *= 1.15;
+
+            windowWidth *= Math.max(0.32, 1 - contest * 0.65);
+
+            const greenCenter = 0.76;
+            const meterSpeed = isDunk ? 1.38 : (isThree ? 1.08 : 1.15);
+
+            game.shotMeter = {
+                active: true,
+                shooter,
+                progress: 0,
+                speed: meterSpeed,
+                greenStart: greenCenter - windowWidth / 2,
+                greenEnd: greenCenter + windowWidth / 2,
+                contest,
+                isThree,
+                isDunk
+            };
+
+            shooter.vz = isDunk ? 185 : 145;
+            shooter.facing = hoop.x > shooter.x ? 1 : -1;
+        }
+
+        function releasePlayerShot() {
+            const m = game.shotMeter;
+            if (!m.active || !m.shooter) return;
+
+            const shooter = m.shooter;
+            m.active = false;
+
+            const p = m.progress;
+            const isGreen = p >= m.greenStart && p <= m.greenEnd;
+            const isSlightlyEarly = p < m.greenStart && p >= m.greenStart - 0.11;
+            const isSlightlyLate = p > m.greenEnd && p <= m.greenEnd + 0.11;
+
+            let timingLabel = '';
+            let timingColor = '#f87171';
+            let timingMultiplier = 0.35;
+
+            if (isGreen) {
+                timingLabel = 'GREEN RELEASE!';
+                timingColor = '#22c55e';
+                timingMultiplier = 1.0;
+            } else if (isSlightlyEarly) {
+                timingLabel = 'Mírně brzy';
+                timingColor = '#facc15';
+                timingMultiplier = 0.68;
+            } else if (isSlightlyLate) {
+                timingLabel = 'Mírně pozdě';
+                timingColor = '#facc15';
+                timingMultiplier = 0.65;
+            } else if (p < m.greenStart) {
+                timingLabel = 'Moc brzy';
+                timingColor = '#ef4444';
+                timingMultiplier = 0.20;
+            } else {
+                timingLabel = 'Moc pozdě';
+                timingColor = '#ef4444';
+                timingMultiplier = 0.18;
+            }
+
+            const contestPct = Math.round(m.contest * 100);
+            const coverageText = contestPct < 10 ? 'Wide Open (Volná)' : `${contestPct}% Obrana`;
+
+            addFloatingText(shooter.x, shooter.y, shooter.z + 92, timingLabel, timingColor, isGreen ? 1.25 : 0.95);
+            addFloatingText(shooter.x, shooter.y, shooter.z + 72, coverageText, '#cbd5e1', 0.78);
+
+            if (isGreen) {
+                audio.greenRelease();
+                spawnParticles(shooter.x, shooter.y, 12, '#22c55e', 24);
+                triggerCameraFlashes(5);
+            }
+
+            launchBallTowardHoop(shooter, m.isThree, m.isDunk, isGreen, timingMultiplier, m.contest);
+        }
+
+        function launchBallTowardHoop(shooter, isThree, isDunk, isGreen, timingMultiplier, contest) {
+            const hoop = getTargetHoop(shooter.side);
+            const relevantStat = isDunk ? shooter.stats.dunk : (isThree ? shooter.stats.threePt : shooter.stats.midRange);
+            const onFire = isTeamOnFire(shooter.side);
+
+            let makeProb = 0;
+            if (isGreen) {
+                makeProb = 1.0;
+            } else {
+                const statFactor = relevantStat / 100;
+                const baseProb = isDunk ? 0.86 : (isThree ? 0.56 : 0.66);
+                makeProb = baseProb * statFactor * timingMultiplier * (1 - contest * 0.55);
+                if (onFire) makeProb += 0.18; // On Fire boost zvyšuje i šanci běžných střel
+                makeProb = Math.max(0.05, Math.min(0.95, makeProb));
+            }
+
+            const willScore = Math.random() < makeProb;
+            const pointsValue = gameSettings.mode === '21' ? (isThree ? 2 : 1) : (isThree ? 3 : 2);
+
+            const ball = game.ball;
+            ball.owner = null;
+            ball.state = 'shot';
+            ball.trail = [];
+
+            const dist = Math.hypot(hoop.x - shooter.x, hoop.y - shooter.y);
+            const flightTime = isDunk ? Math.max(0.28, dist / 460) : Math.max(0.62, Math.min(1.08, dist / 420));
+
+            const missOffsetX = willScore ? 0 : (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 8);
+            const missOffsetY = willScore ? 0 : (Math.random() - 0.5) * 14;
+
+            const targetX = hoop.x + missOffsetX;
+            const targetY = hoop.y + missOffsetY;
+            const targetZ = hoop.rimZ;
+
+            const startZ = shooter.z + 68;
+            const gravity = 540;
+
+            ball.x = shooter.x;
+            ball.y = shooter.y;
+            ball.z = startZ;
+            ball.vx = (targetX - shooter.x) / flightTime;
+            ball.vy = (targetY - shooter.y) / flightTime;
+            ball.vz = (targetZ - startZ + 0.5 * gravity * flightTime * flightTime) / flightTime;
+
+            ball.shotData = {
+                shooter,
+                side: shooter.side,
+                willScore,
+                pointsValue,
+                isThree,
+                isDunk,
+                isGreen,
+                onFire,
+                targetHoopSide: shooter.side === 'home' ? 'right' : 'left'
+            };
+
+            if (isDunk) {
+                shooter.vx = (hoop.x - shooter.x) / flightTime * 0.92;
+                shooter.vy = (hoop.y - shooter.y) / flightTime * 0.92;
+                shooter.stamina = Math.max(0, shooter.stamina - 16);
+            }
+        }
+
+        // ============================================================================
+        // POKROČILÉ DRIBLINKOVÉ TRIKY (CROSSOVER, MEZI NOHAMA, ZA ZÁDY, SPIN 360°)
+        // ============================================================================
+        function performDribbleTrick(trickType) {
+            if (!game || game.inbounding || game.over) return;
+            const player = getControlledPlayer();
+            if (player.trickState || player.stamina < 10 || game.shotMeter.active) return;
+
+            player.stamina = Math.max(0, player.stamina - 10);
+            audio.trick(trickType);
+
+            const attackDir = player.side === 'home' ? 1 : -1;
+            const trickLabels = {
+                crossover: { title: 'CROSSOVER!', failMsg: 'ANKLE BREAKER! ⚡', dashX: attackDir * 55, dashY: (player.y > 260 ? -1 : 1) * 95, dur: 0.34, chance: 0.42 },
+                between:   { title: 'MEZI NOHAMA!', failMsg: 'CROSSED UP! ⚡', dashX: attackDir * 70, dashY: (player.vy >= 0 ? 1 : -1) * 110, dur: 0.36, chance: 0.46 },
+                behind:    { title: 'ZA ZÁDY (STEP-BACK)!', failMsg: 'STEP-BACK SPACE! 🎯', dashX: -attackDir * 125, dashY: (player.y > 260 ? -1 : 1) * 75, dur: 0.40, chance: 0.52 },
+                spin:      { title: 'SPIN MOVE 360°!', failMsg: 'SPIN CYCLE! 🌪️', dashX: attackDir * 135, dashY: (player.y > 260 ? -1 : 1) * 55, dur: 0.44, chance: 0.55 }
+            };
+
+            const cfg = trickLabels[trickType] || trickLabels.crossover;
+            player.trickState = {
+                type: trickType,
+                timer: cfg.dur,
+                maxTimer: cfg.dur,
+                dashX: cfg.dashX,
+                dashY: cfg.dashY
+            };
+
+            if (game.ball.owner === player) {
+                addFloatingText(player.x, player.y, 76, cfg.title, '#fde047', 0.85);
+                spawnParticles(player.x, player.y, 8, '#fbbf24', 12);
+
+                // Kontrola rozhození blízkého obránce (Ankle Breaker)
+                const defenders = game.players.filter(p => p.side !== player.side);
+                defenders.forEach(def => {
+                    const dist = Math.hypot(def.x - player.x, def.y - player.y);
+                    if (dist < 88 && def.stunTimer <= 0) {
+                        const onFireBonus = isTeamOnFire(player.side) ? 0.22 : 0;
+                        const breakChance = cfg.chance + onFireBonus + (player.stats.speed - def.stats.defense) * 0.008;
+                        if (Math.random() < breakChance) {
+                            def.stunTimer = 1.15;
+                            def.vx = -cfg.dashX * 0.4;
+                            def.vy = -cfg.dashY * 0.4;
+                            addFloatingText(def.x, def.y, 88, cfg.failMsg, '#fb923c', 1.15);
+                            spawnParticles(def.x, def.y, 14, '#f97316', 14);
+                        }
+                    }
+                });
+            }
+        }
+
+        function triggerPassOrSteal() {
+            if (game.inbounding || game.over) return;
+            const player = getControlledPlayer();
+
+            if (game.ball.owner && game.ball.owner.side === 'home') {
+                const passer = game.ball.owner;
+                const teammate = game.players.find(p => p.side === 'home' && p !== passer);
+                if (!teammate || game.shotMeter.active) return;
+
+                audio.pass();
+                game.ball.owner = null;
+                game.ball.state = 'pass';
+                game.ball.passTarget = teammate;
+
+                game.players.forEach(p => { if (p.side === 'home') p.isControlled = false; });
+                teammate.isControlled = true;
+            } else if (!game.ball.owner || game.ball.owner.side === 'away') {
+                if (player.stealCooldown > 0) return;
+                player.stealCooldown = 0.8;
+                player.trickState = { type: 'crossover', timer: 0.22, maxTimer: 0.22, dashX: 0, dashY: 0 };
+
+                const carrier = game.ball.owner;
+                if (carrier && carrier.side === 'away') {
+                    const dist = Math.hypot(carrier.x - player.x, carrier.y - player.y);
+                    if (dist < 66) {
+                        const onFireBonus = isTeamOnFire('home') ? 0.20 : 0;
+                        const stealChance = 0.25 + onFireBonus + (player.stats.defense / 100) * 0.22 + (carrier.stunTimer > 0 ? 0.25 : 0);
+                        if (Math.random() < stealChance) {
+                            audio.block();
+                            game.ball.owner = player;
+                            game.ball.state = 'held';
+                            game.shotClock = 24;
+                            carrier.stunTimer = 0.75;
+                            addFloatingText(player.x, player.y, 85, 'ZISK MÍČE! (STEAL)', '#38bdf8', 1.05);
+                            spawnParticles(player.x, player.y, 12, '#38bdf8', 14);
+                        } else {
+                            addFloatingText(player.x, player.y, 78, 'Mimo!', '#94a3b8', 0.8);
+                        }
+                    }
+                }
+            }
+        }
+
+        function triggerShootOrBlockPress() {
+            if (game.inbounding || game.over) return;
+            const player = getControlledPlayer();
+
+            if (game.ball.owner === player && game.ball.state === 'held') {
+                startPlayerShot(player);
+            } else if (game.ball.owner && game.ball.owner.side === 'home' && game.ball.owner !== player) {
+                const carrier = game.ball.owner;
+                game.players.forEach(p => { if (p.side === 'home') p.isControlled = false; });
+                carrier.isControlled = true;
+                startPlayerShot(carrier);
+            } else {
+                if (player.z === 0 && player.blockCooldown <= 0) {
+                    player.vz = 195;
+                    player.blockCooldown = 0.75;
+                    checkManualBlock(player);
+                }
+            }
+        }
+
+        function checkManualBlock(defender) {
+            const ball = game.ball;
+            if (ball.state === 'shot' && ball.shotData && ball.shotData.side !== defender.side) {
+                const dist = Math.hypot(ball.x - defender.x, ball.y - defender.y);
+                const maxReach = 70 * defender.height;
+                if (dist < maxReach && ball.z < 135) {
+                    executeBlock(defender);
+                }
+            }
+        }
+
+        function executeBlock(blocker) {
+            audio.block();
+            const ball = game.ball;
+            ball.state = 'loose';
+            ball.shotData = null;
+            ball.vx = (Math.random() - 0.5) * 180;
+            ball.vy = (Math.random() - 0.5) * 180;
+            ball.vz = 120;
+            blocker.blocksMade++;
+            addFloatingText(blocker.x, blocker.y, blocker.z + 90, 'BLOK! ✋', '#f43f5e', 1.2);
+            spawnParticles(ball.x, ball.y, 16, '#f43f5e', 16);
+            triggerCameraFlashes(3);
+        }
+
+        // ============================================================================
+        // HLAVNÍ HERNÍ SMYČKA A FYZIKA (60 FPS)
+        // ============================================================================
+        function updateGame(dt) {
+            if (!game || game.over) return;
+
+            const effectiveDt = game.shotMeter.active ? dt * 0.92 : dt;
+
+            if (!game.inbounding) {
+                game.shotClock -= dt;
+                if (game.shotClock <= 0) {
+                    game.shotClock = 24;
+                    game.buzzerLedTimer = 1.4;
+                    audio.buzzer();
+                    const turnoverTo = game.possessionTeam === 'home' ? 'away' : 'home';
+                    addFloatingText(COURT.width / 2, COURT.depth / 2, 90, 'VYPRŠEL ČAS NA ÚTOK (24s)!', '#ef4444', 1.15);
+                    startInbound(turnoverTo);
+                    return;
+                }
+
+                if (gameSettings.mode === 'quarters') {
+                    game.quarterTime -= dt;
+                    if (game.quarterTime <= 0) {
+                        game.buzzerLedTimer = 1.8;
+                        audio.buzzer();
+                        if (game.quarter < 4) {
+                            game.quarter++;
+                            game.quarterTime = 90;
+                            addFloatingText(COURT.width / 2, COURT.depth / 2, 100, `ZAČÁTEK ${game.quarter}. ČTVRTINY`, '#fbbf24', 1.2);
+                            startInbound(game.quarter % 2 === 0 ? 'away' : 'home');
+                        } else if (game.score.home !== game.score.away) {
+                            endMatch();
+                            return;
+                        } else {
+                            game.quarter++;
+                            game.quarterTime = 45;
+                            addFloatingText(COURT.width / 2, COURT.depth / 2, 100, 'PRODLOUŽENÍ (OT)!', '#f97316', 1.25);
+                        }
+                    }
+                }
+            } else {
+                game.inboundTimer -= dt;
+                if (game.inboundTimer <= 0) {
+                    game.inbounding = false;
+                }
+            }
+
+            if (game.shotMeter.active) {
+                game.shotMeter.progress += game.shotMeter.speed * dt;
+                if (game.shotMeter.progress >= 1.08) {
+                    releasePlayerShot();
+                }
+            }
+
+            game.players.forEach(p => updatePlayer(p, effectiveDt));
+            updateBall(effectiveDt);
+            updateEffects(dt);
+            updateHUD();
+        }
+
+        function updatePlayer(p, dt) {
+            if (p.stunTimer > 0) p.stunTimer = Math.max(0, p.stunTimer - dt);
+            if (p.stealCooldown > 0) p.stealCooldown = Math.max(0, p.stealCooldown - dt);
+            if (p.blockCooldown > 0) p.blockCooldown = Math.max(0, p.blockCooldown - dt);
+
+            if (p.trickState) {
+                p.trickState.timer -= dt;
+                if (p.trickState.timer <= 0) {
+                    p.trickState = null;
+                }
+            }
+
+            if (p.z > 0 || p.vz !== 0) {
+                p.z += p.vz * dt;
+                p.vz -= 560 * dt;
+                if (p.z <= 0) {
+                    p.z = 0;
+                    p.vz = 0;
+                }
+            }
+
+            // Ohnivé částice kolem hráče při 3-Streak ON FIRE Boostu
+            if (isTeamOnFire(p.side) && Math.random() < 0.35) {
+                spawnParticles(p.x + (Math.random() - 0.5) * 18, p.y, 1, Math.random() > 0.4 ? '#f97316' : '#facc15', p.z + 18);
+            }
+
+            if (p.side === 'home' && p.isControlled && !game.inbounding) {
+                updateHumanInput(p, dt);
+            } else {
+                updatePlayerAI(p, dt);
+            }
+
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.x = Math.max(48, Math.min(COURT.width - 48, p.x));
+            p.y = Math.max(40, Math.min(COURT.depth - 30, p.y));
+
+            const moveSpeed = Math.hypot(p.vx, p.vy);
+            if (moveSpeed > 15) {
+                p.dribblePhase += dt * (moveSpeed * 0.065);
+                if (Math.abs(p.vx) > 10 && (!p.trickState || p.trickState.type !== 'behind')) {
+                    p.facing = p.vx > 0 ? 1 : -1;
+                }
+            }
+        }
+
+        function updateHumanInput(p, dt) {
+            if (game.shotMeter.active && game.shotMeter.shooter === p) {
+                if (!game.shotMeter.isDunk) {
+                    p.vx *= 0.85;
+                    p.vy *= 0.85;
+                }
+                return;
+            }
+
+            // Pokud probíhá driblinkový trik (Crossover, Mezi nohama, Step-back, Spin)
+            if (p.trickState) {
+                p.vx = p.trickState.dashX * 2.1;
+                p.vy = p.trickState.dashY * 1.9;
+                return;
+            }
+
+            let ix = 0, iy = 0;
+            if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+            if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+
+            if (ix === 0 && iy === 0 && pointerTarget) {
+                const dx = pointerTarget.x - p.x;
+                const dy = pointerTarget.y - p.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 14) {
+                    ix = dx / dist;
+                    iy = dy / dist;
+                }
+            }
+
+            const len = Math.hypot(ix, iy);
+            if (len > 0) {
+                ix /= len;
+                iy /= len;
+            }
+
+            const isTurbo = (keys['ShiftLeft'] || keys['ShiftRight'] || keys['KeyL']) && p.stamina > 5 && len > 0;
+            if (isTurbo) {
+                p.stamina = Math.max(0, p.stamina - 22 * dt);
+            } else {
+                p.stamina = Math.min(100, p.stamina + 17 * dt);
+            }
+
+            const onFireSpeedMult = isTeamOnFire(p.side) ? 1.18 : 1.0; // +18% rychlost při 3-Streak On Fire!
+            const baseSpeed = (148 + (p.stats.speed / 100) * 95) * onFireSpeedMult;
+            const speedMult = isTurbo ? 1.36 : 1.0;
+
+            p.vx = ix * baseSpeed * speedMult;
+            p.vy = iy * baseSpeed * speedMult * 0.88;
+        }
+
+        function updatePlayerAI(p, dt) {
+            p.stamina = Math.min(100, p.stamina + 16 * dt);
+
+            if (p.stunTimer > 0) {
+                p.vx *= 0.88;
+                p.vy *= 0.88;
+                return;
+            }
+
+            const ball = game.ball;
+            const diffMult = gameSettings.difficulty === 'rookie' ? 0.78 : (gameSettings.difficulty === 'hof' ? 1.08 : 0.94);
+            const onFireMult = isTeamOnFire(p.side) ? 1.16 : 1.0;
+            const baseSpeed = (135 + (p.stats.speed / 100) * 90) * diffMult * onFireMult;
+
+            if (ball.state === 'loose') {
+                moveTowards(p, ball.x, ball.y, baseSpeed * 1.1);
+                return;
+            }
+
+            const teamHasBall = (ball.owner && ball.owner.side === p.side) ||
+                                (ball.state === 'pass' && ball.passTarget && ball.passTarget.side === p.side) ||
+                                (ball.state === 'shot' && ball.shotData && ball.shotData.side === p.side);
+
+            if (teamHasBall) {
+                const hoop = getTargetHoop(p.side);
+                const attackDir = p.side === 'home' ? 1 : -1;
+
+                if (ball.owner === p) {
+                    p.aiDecisionTimer -= dt;
+                    const distToHoop = Math.hypot(hoop.x - p.x, hoop.y - p.y);
+                    const contest = computeDefenderContest(p);
+
+                    if (p.aiDecisionTimer <= 0 && !game.inbounding) {
+                        p.aiDecisionTimer = gameSettings.difficulty === 'rookie' ? 0.85 : 0.45;
+
+                        const goodThree = isThreePointPosition(p.x, p.y, p.side) && p.stats.threePt >= 84 && contest < 0.25 && distToHoop < 290;
+                        const goodMid = !isThreePointPosition(p.x, p.y, p.side) && distToHoop < 195 && contest < 0.30;
+                        const goodDunk = distToHoop < 95;
+                        const shotClockUrgent = game.shotClock < 4;
+
+                        if (goodDunk || goodThree || goodMid || shotClockUrgent) {
+                            const cpuGreenChance = (gameSettings.difficulty === 'hof' ? 0.40 : (gameSettings.difficulty === 'allstar' ? 0.22 : 0.08)) + (isTeamOnFire(p.side) ? 0.15 : 0);
+                            const isGreen = Math.random() < cpuGreenChance;
+                            const timingMult = isGreen ? 1.0 : (0.62 + Math.random() * 0.25);
+
+                            p.vz = goodDunk ? 180 : 140;
+                            if (isGreen) {
+                                addFloatingText(p.x, p.y, 92, 'CPU GREEN!', '#22c55e', 1.0);
+                            }
+                            launchBallTowardHoop(p, isThreePointPosition(p.x, p.y, p.side), goodDunk, isGreen, timingMult, contest);
+                            return;
+                        }
+
+                        const mate = game.players.find(m => m.side === p.side && m !== p);
+                        if (mate && computeDefenderContest(mate) + 0.2 < contest && Math.random() < 0.55) {
+                            audio.pass();
+                            ball.owner = null;
+                            ball.state = 'pass';
+                            ball.passTarget = mate;
+                            return;
+                        }
+                    }
+
+                    const targetX = hoop.x - attackDir * (p.stats.dunk > 90 ? 75 : 185);
+                    const targetY = COURT.depth * (p.index === 0 ? 0.34 : 0.68) + Math.sin(performance.now() * 0.002) * 35;
+                    moveTowards(p, targetX, targetY, baseSpeed * 0.92);
+                } else {
+                    const spotX = hoop.x - attackDir * (p.stats.threePt >= 86 ? 235 : 120);
+                    const spotY = p.index === 0 ? 115 : 405;
+                    moveTowards(p, spotX, spotY, baseSpeed * 0.95);
+                }
+            } else {
+                const myHoop = p.side === 'home' ? COURT.leftHoop : COURT.rightHoop;
+                const opponents = game.players.filter(o => o.side !== p.side);
+                let mark = opponents[p.index] || opponents[0];
+                if (ball.owner && ball.owner.side !== p.side && p.index === 0) {
+                    mark = ball.owner;
+                }
+
+                const guardX = mark.x * 0.76 + myHoop.x * 0.24;
+                const guardY = mark.y * 0.82 + myHoop.y * 0.18;
+                moveTowards(p, guardX, guardY, baseSpeed);
+
+                if (ball.state === 'shot' && ball.shotData && ball.shotData.side !== p.side && p.z === 0 && p.blockCooldown <= 0) {
+                    const distToBall = Math.hypot(ball.x - p.x, ball.y - p.y);
+                    if (distToBall < 75 && ball.z < 125) {
+                        p.vz = 190;
+                        p.blockCooldown = 1.1;
+                        const blockChance = (gameSettings.difficulty === 'hof' ? 0.34 : (gameSettings.difficulty === 'allstar' ? 0.20 : 0.08)) * (p.stats.defense / 100);
+                        if (Math.random() < blockChance) {
+                            executeBlock(p);
+                        }
+                    }
+                }
+            }
+        }
+
+        function moveTowards(p, tx, ty, speed) {
+            const dx = tx - p.x;
+            const dy = ty - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 8) {
+                p.vx = (dx / dist) * speed;
+                p.vy = (dy / dist) * speed * 0.88;
+            } else {
+                p.vx *= 0.7;
+                p.vy *= 0.7;
+            }
+        }
+
+        // ============================================================================
+        // FYZIKA MÍČE, SKÓROVÁNÍ A 3-STREAK ON FIRE LOGIKA
+        // ============================================================================
+        function updateBall(dt) {
+            const ball = game.ball;
+
+            if (ball.state === 'held' && ball.owner) {
+                const p = ball.owner;
+                let bounce = Math.abs(Math.sin(p.dribblePhase)) * 26;
+                let sideOffset = p.facing * 16;
+
+                // Speciální pohyb míče při driblinkových tricích
+                if (p.trickState) {
+                    const progress = 1 - (p.trickState.timer / p.trickState.maxTimer);
+                    if (p.trickState.type === 'crossover' || p.trickState.type === 'between') {
+                        sideOffset = Math.sin(progress * Math.PI * 2) * 24;
+                        bounce = 8;
+                    } else if (p.trickState.type === 'behind') {
+                        sideOffset = -p.facing * 18;
+                        bounce = 12;
+                    } else if (p.trickState.type === 'spin') {
+                        sideOffset = Math.cos(progress * Math.PI * 2) * 22;
+                        bounce = 22;
+                    }
+                }
+
+                ball.x = p.x + sideOffset;
+                ball.y = p.y + 4;
+                ball.z = p.z + (game.shotMeter.active ? 64 : (10 + bounce));
+                ball.spin += dt * 4;
+
+                if (isTeamOnFire(p.side) && Math.random() < 0.45) {
+                    spawnParticles(ball.x, ball.y, 1, '#f97316', ball.z);
+                }
+
+                if (!game.shotMeter.active && bounce < 2.2 && Math.hypot(p.vx, p.vy) > 30 && Math.random() < 0.25) {
+                    audio.bounce();
+                }
+            } else if (ball.state === 'pass' && ball.passTarget) {
+                const target = ball.passTarget;
+                const dx = target.x - ball.x;
+                const dy = target.y - ball.y;
+                const dist = Math.hypot(dx, dy);
+                const passSpeed = 620;
+
+                if (dist < 24) {
+                    ball.owner = target;
+                    ball.state = 'held';
+                    ball.passTarget = null;
+                } else {
+                    ball.x += (dx / dist) * passSpeed * dt;
+                    ball.y += (dy / dist) * passSpeed * dt;
+                    ball.z = 44 + Math.sin(Math.min(1, dist / 250) * Math.PI) * 18;
+                }
+            } else if (ball.state === 'shot' && ball.shotData) {
+                ball.trail.push({ x: ball.x, y: ball.y, z: ball.z, green: ball.shotData.isGreen, fire: ball.shotData.onFire });
+                if (ball.trail.length > 16) ball.trail.shift();
+
+                ball.x += ball.vx * dt;
+                ball.y += ball.vy * dt;
+                ball.z += ball.vz * dt;
+                ball.vz -= 540 * dt;
+                ball.spin += dt * 14;
+
+                const data = ball.shotData;
+                const hoop = data.side === 'home' ? COURT.rightHoop : COURT.leftHoop;
+                const distToRim = Math.hypot(ball.x - hoop.x, ball.y - hoop.y);
+
+                if (ball.vz < 0 && distToRim < 24 && Math.abs(ball.z - hoop.rimZ) < 16) {
+                    if (data.willScore) {
+                        handleBasketScored(data, hoop);
+                    } else {
+                        // Minutí střely resetuje sérii střílejícího týmu!
+                        if (game.streak[data.side] > 0) {
+                            game.streak[data.side] = 0;
+                        }
+                        audio.rim();
+                        game.rimShake[data.targetHoopSide] = 1.0;
+                        ball.state = 'loose';
+                        ball.shotData = null;
+                        ball.vx = (data.side === 'home' ? -1 : 1) * (85 + Math.random() * 95);
+                        ball.vy = (Math.random() - 0.5) * 160;
+                        ball.vz = 155;
+                        addFloatingText(hoop.x, hoop.y, hoop.rimZ + 25, 'OBROUČKA! DOSKOK!', '#facc15', 0.95);
+                    }
+                }
+            } else if (ball.state === 'loose') {
+                ball.x += ball.vx * dt;
+                ball.y += ball.vy * dt;
+                ball.z += ball.vz * dt;
+                ball.vz -= 520 * dt;
+                ball.spin += dt * 8;
+
+                if (ball.z <= 12) {
+                    ball.z = 12;
+                    if (Math.abs(ball.vz) > 45) {
+                        audio.bounce();
+                        ball.vz = -ball.vz * 0.62;
+                        ball.vx *= 0.82;
+                        ball.vy *= 0.82;
+                    } else {
+                        ball.vz = 0;
+                        ball.vx *= 0.92;
+                        ball.vy *= 0.92;
+                    }
+                }
+
+                for (const p of game.players) {
+                    if (p.stunTimer > 0) continue;
+                    const dist = Math.hypot(p.x - ball.x, p.y - ball.y);
+                    if (dist < 32 && ball.z < p.z + 75) {
+                        ball.owner = p;
+                        ball.state = 'held';
+                        ball.trail = [];
+                        game.possessionTeam = p.side;
+                        game.shotClock = 24;
+                        if (p.side === 'home') {
+                            game.players.forEach(pl => { if (pl.side === 'home') pl.isControlled = false; });
+                            p.isControlled = true;
+                        }
+                        addFloatingText(p.x, p.y, 78, 'DOSKOK!', '#38bdf8', 0.9);
+                        break;
+                    }
+                }
+            }
+        }
+
+        function handleBasketScored(data, hoop) {
+            const side = data.side;
+            const otherSide = side === 'home' ? 'away' : 'home';
+
+            game.score[side] += data.pointsValue;
+            game.streak[side]++;
+            game.streak[otherSide] = 0; // Koš soupeře přeruší sérii druhého týmu
+            data.shooter.points += data.pointsValue;
+            if (data.isThree) data.shooter.threesMade++;
+
+            game.netSway[data.targetHoopSide] = 1.15;
+            game.crowdExcitement = 1.0;
+            game.buzzerLedTimer = 0.65; // Krátké rozsvícení LED pruhu na desce při koši
+
+            if (data.isDunk) {
+                audio.dunk();
+                game.rimShake[data.targetHoopSide] = 1.4;
+                spawnParticles(hoop.x, hoop.y, 26, '#f97316', hoop.rimZ);
+                addFloatingText(hoop.x, hoop.y, hoop.rimZ + 35, `MONSTER DUNK! +${data.pointsValue}`, '#fb923c', 1.3);
+                triggerCameraFlashes(7);
+            } else {
+                audio.swish();
+                spawnParticles(hoop.x, hoop.y, 18, data.isGreen ? '#22c55e' : '#fbbf24', hoop.rimZ);
+                const label = data.isThree ? `TROJKA! +${data.pointsValue}` : `KOŠ! +${data.pointsValue}`;
+                addFloatingText(hoop.x, hoop.y, hoop.rimZ + 32, label, data.isGreen ? '#4ade80' : '#fbbf24', 1.2);
+                if (data.isThree) triggerCameraFlashes(5);
+            }
+
+            // Aktivace 3-Streak ON FIRE BOOSTU po 3 koších za sebou!
+            if (game.streak[side] === 3) {
+                audio.onFire();
+                const teamName = side === 'home' ? game.homeTeam.name : game.awayTeam.name;
+                game.onFireBannerTimer = 2.6;
+                game.onFireBannerText = `🔥 ${teamName.toUpperCase()} ON FIRE! (3 KOŠE V ŘADĚ — MEGA BOOST!)`;
+                spawnParticles(data.shooter.x, data.shooter.y, 32, '#f97316', 45);
+                triggerCameraFlashes(10);
+            }
+
+            if (gameSettings.mode === '21' && game.score[side] >= 21) {
+                updateHUD();
+                endMatch();
+                return;
+            }
+
+            startInbound(otherSide);
+        }
+
+        function startInbound(receivingSide) {
+            game.inbounding = true;
+            game.inboundTimer = 0.9;
+            game.possessionTeam = receivingSide;
+            game.shotClock = 24;
+            game.shotMeter.active = false;
+
+            const inboundX = receivingSide === 'home' ? 155 : 845;
+            const homeP0 = game.players.find(p => p.side === 'home' && p.index === 0);
+            const homeP1 = game.players.find(p => p.side === 'home' && p.index === 1);
+            const awayP0 = game.players.find(p => p.side === 'away' && p.index === 0);
+            const awayP1 = game.players.find(p => p.side === 'away' && p.index === 1);
+
+            if (receivingSide === 'home') {
+                homeP0.x = inboundX; homeP0.y = 210;
+                homeP1.x = inboundX + 70; homeP1.y = 330;
+                awayP0.x = 540; awayP0.y = 220;
+                awayP1.x = 580; awayP1.y = 330;
+                game.ball.owner = homeP0;
+                homeP0.isControlled = true;
+                homeP1.isControlled = false;
+            } else {
+                awayP0.x = inboundX; awayP0.y = 210;
+                awayP1.x = inboundX - 70; awayP1.y = 330;
+                homeP0.x = 460; homeP0.y = 220;
+                homeP1.x = 420; homeP1.y = 330;
+                game.ball.owner = awayP0;
+            }
+
+            game.players.forEach(p => { p.vx = 0; p.vy = 0; p.z = 0; p.vz = 0; p.stunTimer = 0; p.trickState = null; });
+            game.ball.state = 'held';
+            game.ball.shotData = null;
+            game.ball.trail = [];
+        }
+
+        function endMatch() {
+            game.over = true;
+            audio.buzzer();
+
+            const homeWon = game.score.home > game.score.away;
+            const modal = document.getElementById('gameover-modal');
+            document.getElementById('end-icon').textContent = homeWon ? '🏆' : '🥈';
+            document.getElementById('end-title').textContent = homeWon ? 'VÍTĚZSTVÍ!' : 'PORÁŽKA';
+            document.getElementById('end-title').className = `font-sport text-3xl font-bold uppercase ${homeWon ? 'text-amber-400' : 'text-rose-400'}`;
+            document.getElementById('end-subtitle').textContent = `${game.homeTeam.city} ${game.score.home} : ${game.score.away} ${game.awayTeam.city}`;
+
+            const mvp = [...game.players].sort((a, b) => (b.points + b.blocksMade * 2) - (a.points + a.blocksMade * 2))[0];
+            document.getElementById('end-mvp-box').innerHTML = `
+                <div class="text-[11px] uppercase tracking-wider text-amber-400 font-bold mb-1">⭐ MVP Zápasu</div>
+                <div class="text-sm font-bold text-white">#${mvp.number} ${mvp.name} (${mvp.team.city} ${mvp.team.name})</div>
+                <div class="text-xs text-slate-400 mt-0.5">${mvp.points} bodů • ${mvp.threesMade} trojek • ${mvp.blocksMade} bloků</div>
+            `;
+
+            modal.classList.remove('hidden');
+        }
+
+        // ============================================================================
+        // VIZUÁLNÍ EFEKTY
+        // ============================================================================
+        function addFloatingText(x, y, z, text, color = '#ffffff', scale = 1.0) {
+            game.floatingTexts.push({ x, y, z, text, color, scale, life: 1.25, maxLife: 1.25 });
+        }
+
+        function spawnParticles(x, y, count, color, z = 20) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 40 + Math.random() * 140;
+                game.particles.push({
+                    x, y, z,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    vz: 60 + Math.random() * 120,
+                    color,
+                    size: 3 + Math.random() * 3.5,
+                    life: 0.55 + Math.random() * 0.3
+                });
+            }
+        }
+
+        function triggerCameraFlashes(count) {
+            for (let i = 0; i < count; i++) {
+                game.cameraFlashes.push({
+                    nx: 0.05 + Math.random() * 0.9,
+                    ny: 0.03 + Math.random() * 0.18,
+                    life: 0.16 + Math.random() * 0.14
+                });
+            }
+        }
+
+        function updateEffects(dt) {
+            if (game.rimShake.left > 0) game.rimShake.left = Math.max(0, game.rimShake.left - dt * 3.5);
+            if (game.rimShake.right > 0) game.rimShake.right = Math.max(0, game.rimShake.right - dt * 3.5);
+            if (game.netSway.left > 0) game.netSway.left = Math.max(0, game.netSway.left - dt * 2.0);
+            if (game.netSway.right > 0) game.netSway.right = Math.max(0, game.netSway.right - dt * 2.0);
+            if (game.crowdExcitement > 0) game.crowdExcitement = Math.max(0, game.crowdExcitement - dt * 0.8);
+            if (game.buzzerLedTimer > 0) game.buzzerLedTimer = Math.max(0, game.buzzerLedTimer - dt);
+            if (game.onFireBannerTimer > 0) game.onFireBannerTimer = Math.max(0, game.onFireBannerTimer - dt);
+
+            game.floatingTexts = game.floatingTexts.filter(ft => {
+                ft.life -= dt;
+                ft.z += 24 * dt;
+                return ft.life > 0;
+            });
+
+            game.particles = game.particles.filter(pt => {
+                pt.life -= dt;
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.z += pt.vz * dt;
+                pt.vz -= 350 * dt;
+                return pt.life > 0;
+            });
+
+            game.cameraFlashes = game.cameraFlashes.filter(fl => {
+                fl.life -= dt;
+                return fl.life > 0;
+            });
+        }
+
+        // ============================================================================
+        // VYKRESLOVÁNÍ ARÉNY, DETAILNÍHO 3D/2.5D KOŠE, HRÁČŮ A SHOT METERU
+        // ============================================================================
+        function renderScene() {
+            if (!game) return;
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            drawArenaAndCrowd(w, h);
+            drawCourt(w, h);
+            drawShadows();
+
+            const renderables = [];
+            game.players.forEach(p => renderables.push({ type: 'player', y: p.y, obj: p }));
+            renderables.push({ type: 'hoop', y: COURT.leftHoop.y, side: 'left', hoop: COURT.leftHoop });
+            renderables.push({ type: 'hoop', y: COURT.rightHoop.y, side: 'right', hoop: COURT.rightHoop });
+            renderables.push({ type: 'ball', y: game.ball.y, obj: game.ball });
+
+            renderables.sort((a, b) => a.y - b.y);
+
+            renderables.forEach(item => {
+                if (item.type === 'player') drawPlayer(item.obj);
+                else if (item.type === 'hoop') drawDetailedHoop(item.hoop, item.side);
+                else if (item.type === 'ball') drawBall(item.obj);
+            });
+
+            if (game.shotMeter.active && gameSettings.showMeter) {
+                drawShotMeter(game.shotMeter);
+            }
+
+            drawParticlesAndText();
+
+            // Výrazný TV banner při aktivaci 3-Streak ON FIRE Boostu
+            if (game.onFireBannerTimer > 0) {
+                drawOnFireBanner(w, h);
+            }
+        }
+
+        function drawOnFireBanner(w, h) {
+            const alpha = Math.min(1, game.onFireBannerTimer * 2);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            const bannerW = Math.min(w * 0.72, 620);
+            const bannerH = h * 0.085;
+            const bx = (w - bannerW) * 0.5;
+            const by = h * 0.28;
+
+            const grad = ctx.createLinearGradient(bx, by, bx + bannerW, by);
+            grad.addColorStop(0, 'rgba(154, 52, 18, 0.94)');
+            grad.addColorStop(0.5, 'rgba(234, 88, 12, 0.96)');
+            grad.addColorStop(1, 'rgba(154, 52, 18, 0.94)');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, bannerW, bannerH, 14);
+            ctx.fill();
+
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.max(13, Math.round(bannerH * 0.44))}px Oswald, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(game.onFireBannerText, w * 0.5, by + bannerH * 0.5);
+            ctx.restore();
+        }
+
+        function drawArenaAndCrowd(w, h) {
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, h * 0.27);
+            bgGrad.addColorStop(0, '#050811');
+            bgGrad.addColorStop(1, '#111827');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h * 0.28);
+
+            const time = performance.now() * 0.005;
+            game.crowd.forEach(fan => {
+                const jump = game.crowdExcitement > 0 ? Math.abs(Math.sin(time * 2.5 + fan.phase)) * 7 * game.crowdExcitement : Math.sin(time + fan.phase) * 1.2;
+                const fx = fan.nx * w;
+                const fy = h * (0.06 + fan.row * 0.045) - jump;
+                ctx.fillStyle = fan.color;
+                ctx.beginPath();
+                ctx.arc(fx, fy, w * 0.009, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            const ledY = h * 0.228;
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, ledY, w, h * 0.024);
+            ctx.fillStyle = game.homeTeam.primary;
+            ctx.font = `bold ${Math.max(10, Math.round(w * 0.013))}px Oswald, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`★ ${game.homeTeam.city.toUpperCase()} ARENA • HOOPS 2K27 • 3-STREAK ON FIRE ★`, w * 0.5, ledY + h * 0.017);
+
+            game.cameraFlashes.forEach(fl => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, fl.life * 5)})`;
+                ctx.beginPath();
+                ctx.arc(fl.nx * w, fl.ny * h, w * 0.015, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawCourt(w, h) {
+            ctx.fillStyle = game.homeTeam.courtAccent;
+            ctx.fillRect(0, h * 0.25, w, h * 0.75);
+
+            const tl = projectToScreen(0, 0);
+            const tr = projectToScreen(COURT.width, 0);
+            const br = projectToScreen(COURT.width, COURT.depth);
+            const bl = projectToScreen(0, COURT.depth);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(tl.x, tl.y);
+            ctx.lineTo(tr.x, tr.y);
+            ctx.lineTo(br.x, br.y);
+            ctx.lineTo(bl.x, bl.y);
+            ctx.closePath();
+
+            const woodGrad = ctx.createLinearGradient(0, tl.y, 0, bl.y);
+            woodGrad.addColorStop(0, '#c8965e');
+            woodGrad.addColorStop(0.5, '#dfa96e');
+            woodGrad.addColorStop(1, '#ecc08a');
+            ctx.fillStyle = woodGrad;
+            ctx.fill();
+            ctx.clip();
+
+            const plankRows = 16;
+            for (let i = 0; i < plankRows; i++) {
+                const y1 = (i / plankRows) * COURT.depth;
+                const y2 = ((i + 1) / plankRows) * COURT.depth;
+                const p1 = projectToScreen(0, y1);
+                const p2 = projectToScreen(COURT.width, y2);
+                if (i % 2 === 0) {
+                    ctx.fillStyle = 'rgba(120, 68, 22, 0.06)';
+                    ctx.fillRect(0, p1.y, w, p2.y - p1.y);
+                }
+            }
+
+            drawCourtPolygon([
+                { x: 0, y: 185 }, { x: 190, y: 185 }, { x: 190, y: 335 }, { x: 0, y: 335 }
+            ], game.homeTeam.primary + '55', '#ffffff');
+
+            drawCourtPolygon([
+                { x: 810, y: 185 }, { x: 1000, y: 185 }, { x: 1000, y: 335 }, { x: 810, y: 335 }
+            ], game.homeTeam.primary + '55', '#ffffff');
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = Math.max(2, w * 0.0025);
+
+            const midTop = projectToScreen(500, 0);
+            const midBot = projectToScreen(500, COURT.depth);
+            ctx.beginPath();
+            ctx.moveTo(midTop.x, midTop.y);
+            ctx.lineTo(midBot.x, midBot.y);
+            ctx.stroke();
+
+            drawCourtCircle(500, 260, 75, game.homeTeam.secondary + '44', '#ffffff');
+            const centerScreen = projectToScreen(500, 260);
+            ctx.fillStyle = game.homeTeam.primary;
+            ctx.font = `bold ${Math.round(w * 0.026)}px Oswald, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(game.homeTeam.abbr, centerScreen.x, centerScreen.y);
+
+            drawThreePointArc(COURT.leftHoop, true);
+            drawThreePointArc(COURT.rightHoop, false);
+
+            const glare = ctx.createRadialGradient(w * 0.5, h * 0.52, 10, w * 0.5, h * 0.52, w * 0.38);
+            glare.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+            glare.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = glare;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.restore();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(2, w * 0.003);
+            ctx.beginPath();
+            ctx.moveTo(tl.x, tl.y);
+            ctx.lineTo(tr.x, tr.y);
+            ctx.lineTo(br.x, br.y);
+            ctx.lineTo(bl.x, bl.y);
+            ctx.closePath();
+            ctx.stroke();
+        }
+
+        function drawCourtPolygon(pts, fill, stroke) {
+            ctx.beginPath();
+            pts.forEach((pt, idx) => {
+                const s = projectToScreen(pt.x, pt.y);
+                if (idx === 0) ctx.moveTo(s.x, s.y);
+                else ctx.lineTo(s.x, s.y);
+            });
+            ctx.closePath();
+            if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+            if (stroke) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = Math.max(1.5, canvas.width * 0.0022);
+                ctx.stroke();
+            }
+        }
+
+        function drawCourtCircle(cx, cy, radius, fill, stroke) {
+            ctx.beginPath();
+            const steps = 36;
+            for (let i = 0; i <= steps; i++) {
+                const a = (i / steps) * Math.PI * 2;
+                const s = projectToScreen(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+                if (i === 0) ctx.moveTo(s.x, s.y);
+                else ctx.lineTo(s.x, s.y);
+            }
+            if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+            if (stroke) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = Math.max(1.5, canvas.width * 0.0022);
+                ctx.stroke();
+            }
+        }
+
+        function drawThreePointArc(hoop, isLeft) {
+            ctx.beginPath();
+            const startAngle = isLeft ? -Math.PI * 0.44 : Math.PI * 0.56;
+            const endAngle = isLeft ? Math.PI * 0.44 : Math.PI * 1.44;
+            const steps = 28;
+            for (let i = 0; i <= steps; i++) {
+                const a = startAngle + (i / steps) * (endAngle - startAngle);
+                const px = hoop.x + Math.cos(a) * COURT.threePointRadius;
+                const py = hoop.y + Math.sin(a) * COURT.threePointRadius;
+                const s = projectToScreen(px, py);
+                if (i === 0) ctx.moveTo(s.x, s.y);
+                else ctx.lineTo(s.x, s.y);
+            }
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.lineWidth = Math.max(2, canvas.width * 0.0024);
+            ctx.stroke();
+        }
+
+        function drawShadows() {
+            game.players.forEach(p => {
+                const s = projectToScreen(p.x, p.y, 0);
+                const r = 18 * s.scale * Math.max(0.65, 1 - p.z / 250);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+                ctx.beginPath();
+                ctx.ellipse(s.x, s.y, r, r * 0.45, 0, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            const bs = projectToScreen(game.ball.x, game.ball.y, 0);
+            const br = 9 * bs.scale * Math.max(0.5, 1 - game.ball.z / 300);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+            ctx.beginPath();
+            ctx.ellipse(bs.x, bs.y, br, br * 0.45, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawPlayer(p) {
+            const ground = projectToScreen(p.x, p.y, 0);
+            const pos = projectToScreen(p.x, p.y, p.z);
+            const sc = pos.scale * p.height;
+            const onFire = isTeamOnFire(p.side);
+
+            // Ohnivá aura pod hráčem při aktivním 3-Streak ON FIRE Boostu
+            if (onFire) {
+                const pulse = 1 + Math.sin(performance.now() * 0.015) * 0.12;
+                ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
+                ctx.beginPath();
+                ctx.ellipse(ground.x, ground.y, 28 * ground.scale * pulse, 13 * ground.scale * pulse, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            if (p.side === 'home' && p.isControlled) {
+                ctx.strokeStyle = onFire ? '#f97316' : '#38bdf8';
+                ctx.lineWidth = Math.max(2, 2.6 * ground.scale);
+                ctx.beginPath();
+                ctx.ellipse(ground.x, ground.y, 23 * ground.scale, 10 * ground.scale, 0, 0, Math.PI * 2);
+                ctx.stroke();
+
+                const stamRatio = p.stamina / 100;
+                ctx.strokeStyle = stamRatio > 0.3 ? '#facc15' : '#ef4444';
+                ctx.lineWidth = Math.max(2.5, 3.2 * ground.scale);
+                ctx.beginPath();
+                ctx.ellipse(ground.x, ground.y, 27 * ground.scale, 12 * ground.scale, 0, 0.15, 0.15 + stamRatio * (Math.PI - 0.3));
+                ctx.stroke();
+            }
+
+            // Vizuální efekt otočky při Spin Move 360° nebo zakopnutí obránce
+            ctx.save();
+            if (p.stunTimer > 0) {
+                // Obránce zakopne a nakloní se dozadu
+                ctx.translate(pos.x, pos.y);
+                ctx.rotate(p.facing * -0.35);
+                ctx.translate(-pos.x, -pos.y);
+            } else if (p.trickState && p.trickState.type === 'spin') {
+                const prog = 1 - (p.trickState.timer / p.trickState.maxTimer);
+                const spinScaleX = Math.cos(prog * Math.PI * 2);
+                ctx.translate(pos.x, pos.y);
+                ctx.scale(Math.abs(spinScaleX) < 0.25 ? 0.25 : spinScaleX, 1);
+                ctx.translate(-pos.x, -pos.y);
+            }
+
+            const stride = Math.hypot(p.vx, p.vy) > 15 ? Math.sin(p.dribblePhase * 1.4) * 6 * sc : 0;
+
+            // Nohy
+            ctx.strokeStyle = p.skin;
+            ctx.lineWidth = 5.5 * sc;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(pos.x - 5 * sc, pos.y - 26 * sc);
+            ctx.lineTo(pos.x - 6 * sc + stride, pos.y - 4 * sc);
+            ctx.moveTo(pos.x + 5 * sc, pos.y - 26 * sc);
+            ctx.lineTo(pos.x + 6 * sc - stride, pos.y - 4 * sc);
+            ctx.stroke();
+
+            // Tenisky
+            ctx.fillStyle = p.team.secondary;
+            ctx.fillRect(pos.x - 10 * sc + stride, pos.y - 6 * sc, 9 * sc, 5 * sc);
+            ctx.fillRect(pos.x + 2 * sc - stride, pos.y - 6 * sc, 9 * sc, 5 * sc);
+
+            // Trenky
+            ctx.fillStyle = p.team.primary;
+            ctx.beginPath();
+            ctx.roundRect(pos.x - 12 * sc, pos.y - 34 * sc, 24 * sc, 13 * sc, 4 * sc);
+            ctx.fill();
+
+            // Dres
+            ctx.fillStyle = p.team.primary;
+            ctx.strokeStyle = onFire ? '#fde047' : p.team.secondary;
+            ctx.lineWidth = (onFire ? 2.4 : 1.8) * sc;
+            ctx.beginPath();
+            ctx.roundRect(pos.x - 13 * sc, pos.y - 58 * sc, 26 * sc, 26 * sc, 6 * sc);
+            ctx.fill();
+            ctx.stroke();
+
+            // Číslo na dresu
+            ctx.fillStyle = p.team.secondary;
+            ctx.font = `bold ${Math.max(9, Math.round(12 * sc))}px Oswald, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(p.number, pos.x, pos.y - 45 * sc);
+
+            // Hlava
+            ctx.fillStyle = p.skin;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y - 68 * sc, 10.5 * sc, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Vlasy
+            ctx.fillStyle = p.hair;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y - 71 * sc, 10.2 * sc, Math.PI, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+
+            // Jmenovka nad hráčem
+            ctx.fillStyle = p.stunTimer > 0 ? '#fbbf24' : (onFire ? '#fdba74' : 'rgba(255, 255, 255, 0.92)');
+            ctx.font = `bold ${Math.max(8, Math.round(10 * ground.scale))}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            const label = p.stunTimer > 0 ? '⚡ ROZHOZEN!' : (onFire ? `🔥 ${p.name}` : p.name);
+            ctx.fillText(label, pos.x, pos.y - 86 * sc);
+        }
+
+        /**
+         * ============================================================================
+         * DETAILNÍ 3D/2.5D BASKETBALOVÝ KOŠ (POLSTROVANÁ ZÁKLADNA, RAMENO, SKLENĚNÁ
+         * DESKA S KOVOVÝM RÁMEM, LED PRUH, OBROUČKA S PRUŽINOU A DYNAMICKÁ SÍŤKA)
+         * ============================================================================
+         */
+        function drawDetailedHoop(hoop, side) {
+            const isLeft = side === 'left';
+            const dir = isLeft ? -1 : 1; // Směr ven z hřiště
+            const shake = (isLeft ? game.rimShake.left : game.rimShake.right) * Math.sin(performance.now() * 0.065) * 4.5;
+            const sway = (isLeft ? game.netSway.left : game.netSway.right) * Math.sin(performance.now() * 0.025) * 7.5;
+
+            // Klíčové body v 3D prostoru hřiště
+            const baseCourt = projectToScreen(hoop.x + dir * 56, hoop.y, 0);
+            const kneeJoint = projectToScreen(hoop.x + dir * 52, hoop.y, 68);
+            const armTop = projectToScreen(hoop.x + dir * 24, hoop.y, hoop.rimZ + 22);
+            const boardCenter = projectToScreen(hoop.x + dir * 15, hoop.y, hoop.rimZ + 18 + shake * 0.4);
+            const rimPos = projectToScreen(hoop.x, hoop.y, hoop.rimZ + shake);
+            const sc = rimPos.scale;
+
+            ctx.save();
+
+            // 1. Polstrovaná základna stojanu mimo hřiště (Stanchion Padding)
+            const padW = 34 * sc;
+            const padH = 44 * sc;
+            const padX = baseCourt.x - padW * 0.5;
+            const padY = baseCourt.y - padH;
+
+            const padGrad = ctx.createLinearGradient(padX, padY, padX + padW, padY);
+            padGrad.addColorStop(0, '#0f172a');
+            padGrad.addColorStop(0.5, '#1e293b');
+            padGrad.addColorStop(1, '#090d16');
+            ctx.fillStyle = padGrad;
+            ctx.beginPath();
+            ctx.roundRect(padX, padY, padW, padH, 5 * sc);
+            ctx.fill();
+            ctx.strokeStyle = game.homeTeam.primary;
+            ctx.lineWidth = 2 * sc;
+            ctx.stroke();
+
+            // Barevný pruh týmu na polstrování
+            ctx.fillStyle = game.homeTeam.primary;
+            ctx.fillRect(padX + 2 * sc, padY + 8 * sc, padW - 4 * sc, 7 * sc);
+
+            // 2. Hydraulické šikmé rameno a zadní vzpěra
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 10 * sc;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(baseCourt.x, baseCourt.y - padH * 0.8);
+            ctx.lineTo(kneeJoint.x, kneeJoint.y);
+            ctx.lineTo(armTop.x, armTop.y);
+            ctx.lineTo(boardCenter.x, boardCenter.y);
+            ctx.stroke();
+
+            // Kovový odlesk na rameni
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 3 * sc;
+            ctx.beginPath();
+            ctx.moveTo(kneeJoint.x, kneeJoint.y);
+            ctx.lineTo(armTop.x, armTop.y);
+            ctx.stroke();
+
+            // 3. Tvrzená skleněná deska v 2.5D perspektivě (zkosený kosodélník)
+            const bw = 12 * sc;   // hloubka desky v perspektivě
+            const bh = 54 * sc;   // výška desky
+            const skewY = 14 * sc; // perspektivní náklon desky
+
+            const bx = boardCenter.x - bw * 0.5;
+            const by = boardCenter.y - bh * 0.55;
+
+            ctx.beginPath();
+            ctx.moveTo(bx, by - skewY * 0.5);
+            ctx.lineTo(bx + bw, by + skewY * 0.5);
+            ctx.lineTo(bx + bw, by + bh + skewY * 0.5);
+            ctx.lineTo(bx, by + bh - skewY * 0.5);
+            ctx.closePath();
+
+            // Skleněná výplň s odleskem
+            const glassGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+            glassGrad.addColorStop(0, 'rgba(224, 242, 254, 0.45)');
+            glassGrad.addColorStop(0.5, 'rgba(186, 230, 253, 0.22)');
+            glassGrad.addColorStop(1, 'rgba(255, 255, 255, 0.42)');
+            ctx.fillStyle = glassGrad;
+            ctx.fill();
+
+            // Kovový a bílý rám desky + červený LED pruh při koši / vypršení času
+            ctx.strokeStyle = game.buzzerLedTimer > 0 ? '#ef4444' : '#f8fafc';
+            ctx.lineWidth = (game.buzzerLedTimer > 0 ? 3.5 : 2.5) * sc;
+            ctx.stroke();
+
+            // Vnitřní střelecký obdélník (Shooter's Square)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.lineWidth = 1.6 * sc;
+            ctx.strokeRect(bx + bw * 0.2, by + bh * 0.46, bw * 0.6, bh * 0.26);
+
+            // 4. Spojovací krček s pružinou mezi deskou a obroučkou
+            ctx.strokeStyle = '#c2410c';
+            ctx.lineWidth = 4.5 * sc;
+            ctx.beginPath();
+            ctx.moveTo(boardCenter.x - dir * 3 * sc, rimPos.y);
+            ctx.lineTo(rimPos.x + dir * 13 * sc, rimPos.y);
+            ctx.stroke();
+
+            // 5. Realistická křížová síťka (dynamicky se vlní při průletu míče)
+            const netTopW = 14.5 * sc;
+            const netBotW = 9.5 * sc;
+            const netH = 23 * sc;
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.lineWidth = 1.5 * sc;
+            ctx.beginPath();
+            // Levý a pravý okraj síťky
+            ctx.moveTo(rimPos.x - netTopW, rimPos.y + 1 * sc);
+            ctx.lineTo(rimPos.x - netBotW + sway, rimPos.y + netH);
+            ctx.moveTo(rimPos.x + netTopW, rimPos.y + 1 * sc);
+            ctx.lineTo(rimPos.x + netBotW + sway, rimPos.y + netH);
+
+            // Křížové provázky síťky
+            const strands = 4;
+            for (let i = 0; i < strands; i++) {
+                const t1 = -1 + (i / strands) * 2;
+                const t2 = -1 + ((i + 1) / strands) * 2;
+                ctx.moveTo(rimPos.x + t1 * netTopW, rimPos.y + 1 * sc);
+                ctx.lineTo(rimPos.x + t2 * netBotW + sway, rimPos.y + netH);
+                ctx.moveTo(rimPos.x + t2 * netTopW, rimPos.y + 1 * sc);
+                ctx.lineTo(rimPos.x + t1 * netBotW + sway, rimPos.y + netH);
+            }
+            ctx.stroke();
+
+            // 6. Oranžová pružná obroučka (Rim) s 3D stínem
+            ctx.strokeStyle = '#9a3412';
+            ctx.lineWidth = 4.5 * sc;
+            ctx.beginPath();
+            ctx.ellipse(rimPos.x, rimPos.y + 1.5 * sc, 15 * sc, 6 * sc, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 3.2 * sc;
+            ctx.beginPath();
+            ctx.ellipse(rimPos.x, rimPos.y, 15 * sc, 5.8 * sc, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawBall(ball) {
+            if (ball.state === 'shot' && ball.trail.length > 1) {
+                ball.trail.forEach((pt, idx) => {
+                    const s = projectToScreen(pt.x, pt.y, pt.z);
+                    const alpha = (idx / ball.trail.length) * 0.55;
+                    ctx.fillStyle = pt.fire
+                        ? `rgba(239, 68, 68, ${alpha})`
+                        : (pt.green ? `rgba(34, 197, 94, ${alpha})` : `rgba(251, 146, 60, ${alpha})`);
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, (idx / ball.trail.length) * (pt.fire ? 10 : 8) * s.scale, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            const s = projectToScreen(ball.x, ball.y, ball.z);
+            const r = 8.5 * s.scale;
+
+            const grad = ctx.createRadialGradient(s.x - r * 0.3, s.y - r * 0.3, r * 0.1, s.x, s.y, r);
+            grad.addColorStop(0, '#fb923c');
+            grad.addColorStop(0.7, '#ea580c');
+            grad.addColorStop(1, '#7c2d12');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#1e1b18';
+            ctx.lineWidth = 1.1 * s.scale;
+            ctx.stroke();
+        }
+
+        function drawShotMeter(meter) {
+            const p = meter.shooter;
+            const pos = projectToScreen(p.x, p.y, p.z + 55);
+            const sc = pos.scale;
+
+            const cx = pos.x + (p.facing > 0 ? -36 * sc : 36 * sc);
+            const cy = pos.y;
+            const radius = 38 * sc;
+
+            const startAng = Math.PI * 0.65;
+            const endAng = Math.PI * 1.35;
+            const totalSweep = endAng - startAng;
+
+            ctx.save();
+            ctx.lineCap = 'round';
+
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.88)';
+            ctx.lineWidth = 11 * sc;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, startAng, endAng);
+            ctx.stroke();
+
+            const gStart = startAng + Math.max(0, meter.greenStart) * totalSweep;
+            const gEnd = startAng + Math.min(1, meter.greenEnd) * totalSweep;
+            ctx.strokeStyle = '#22c55e';
+            ctx.lineWidth = 8 * sc;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, gStart, gEnd);
+            ctx.stroke();
+
+            const clampedProg = Math.min(1, meter.progress);
+            const curAng = startAng + clampedProg * totalSweep;
+            const inGreen = meter.progress >= meter.greenStart && meter.progress <= meter.greenEnd;
+
+            ctx.strokeStyle = inGreen ? '#4ade80' : (meter.progress > meter.greenEnd ? '#ef4444' : '#fbbf24');
+            ctx.lineWidth = 5 * sc;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, startAng, curAng);
+            ctx.stroke();
+
+            const tipX = cx + Math.cos(curAng) * radius;
+            const tipY = cy + Math.sin(curAng) * radius;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(tipX, tipY, 4.5 * sc, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawParticlesAndText() {
+            game.particles.forEach(pt => {
+                const s = projectToScreen(pt.x, pt.y, pt.z);
+                ctx.fillStyle = pt.color;
+                ctx.globalAlpha = Math.max(0, pt.life * 1.4);
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, pt.size * s.scale, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            game.floatingTexts.forEach(ft => {
+                const s = projectToScreen(ft.x, ft.y, ft.z);
+                const alpha = Math.min(1, ft.life * 2);
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.font = `bold ${Math.round(15 * s.scale * ft.scale)}px Oswald, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+                ctx.lineWidth = 3.5;
+                ctx.strokeText(ft.text, s.x, s.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, s.x, s.y);
+                ctx.restore();
+            });
+        }
+
+        // ============================================================================
+        // AKTUALIZACE TV SCOREBUGU A POČÍTADLA 3-STREAK ON FIRE
+        // ============================================================================
+        function updateHUD() {
+            document.getElementById('hud-home-score').textContent = game.score.home;
+            document.getElementById('hud-away-score').textContent = game.score.away;
+            document.getElementById('hud-shot-clock').textContent = Math.max(0, Math.ceil(game.shotClock));
+
+            const shotClockEl = document.getElementById('hud-shot-clock');
+            shotClockEl.className = game.shotClock <= 5
+                ? 'font-mono text-sm sm:text-base font-extrabold text-red-500 animate-pulse tabular-nums'
+                : 'font-mono text-sm sm:text-base font-extrabold text-orange-400 tabular-nums';
+
+            if (gameSettings.mode === '21') {
+                document.getElementById('hud-period').textContent = 'HRA DO 21';
+                document.getElementById('hud-game-clock').textContent = 'STREET 2v2';
+            } else {
+                document.getElementById('hud-period').textContent = game.quarter <= 4 ? `${game.quarter}. ČTVRTINA` : 'PRODLOUŽENÍ';
+                const mins = Math.floor(game.quarterTime / 60);
+                const secs = Math.floor(game.quarterTime % 60);
+                document.getElementById('hud-game-clock').textContent = `${mins}:${String(secs).padStart(2, '0')}`;
+            }
+
+            // Aktualizace počítadla série 1/3, 2/3, 3/3 ON FIRE pro oba týmy
+            updateStreakBadge('home', document.getElementById('hud-home-streak'));
+            updateStreakBadge('away', document.getElementById('hud-away-streak'));
+        }
+
+        function updateStreakBadge(side, el) {
+            const st = game.streak[side];
+            if (st >= 3) {
+                el.textContent = '🔥 ON FIRE! (BOOST)';
+                el.className = 'on-fire-badge text-[10px] font-extrabold px-2 py-0.5 rounded bg-gradient-to-r from-orange-500 to-red-600 text-white border border-amber-300';
+            } else if (st > 0) {
+                el.textContent = `Série: ${st}/3 🔥`;
+                el.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            } else {
+                el.textContent = 'Série: 0/3';
+                el.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700';
+            }
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = Math.max(640, Math.floor(rect.width * window.devicePixelRatio));
+            canvas.height = Math.max(360, Math.floor(rect.height * window.devicePixelRatio));
+        }
+
+        function startMatch() {
+            gameSettings.difficulty = document.getElementById('select-difficulty').value;
+            gameSettings.mode = document.getElementById('select-mode').value;
+            gameSettings.showMeter = document.getElementById('select-meter-mode').value === 'on';
+            syncMeterButtonUI();
+
+            game = createMatch();
+
+            document.getElementById('hud-home-abbr').textContent = game.homeTeam.abbr;
+            document.getElementById('hud-home-color').style.backgroundColor = game.homeTeam.primary;
+            document.getElementById('hud-home-players').textContent = `#${game.homeTeam.players[0].number} ${game.homeTeam.players[0].name} • #${game.homeTeam.players[1].number} ${game.homeTeam.players[1].name}`;
+
+            document.getElementById('hud-away-abbr').textContent = game.awayTeam.abbr;
+            document.getElementById('hud-away-color').style.backgroundColor = game.awayTeam.primary;
+            document.getElementById('hud-away-players').textContent = `#${game.awayTeam.players[0].number} ${game.awayTeam.players[0].name} • #${game.awayTeam.players[1].number} ${game.awayTeam.players[1].name}`;
+
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('gameover-modal').classList.add('hidden');
+            document.getElementById('btn-open-menu').classList.remove('hidden');
+
+            resizeCanvas();
+            lastTimestamp = performance.now();
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            animFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function gameLoop(timestamp) {
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            updateGame(dt);
+            renderScene();
+
+            animFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        // ============================================================================
+        // UDÁLOSTI KLÁVESNICE, DRIBLINKOVÝCH TRIKŮ, MYŠI A STAŽENÍ HRY
+        // ============================================================================
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (!keys[e.code]) {
+                keys[e.code] = true;
+                if (game && !game.over) {
+                    if (e.code === 'Space' || e.code === 'KeyJ') {
+                        isShootHeld = true;
+                        triggerShootOrBlockPress();
+                    } else if (e.code === 'KeyE' || e.code === 'KeyK') {
+                        triggerPassOrSteal();
+                    } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyQ') {
+                        performDribbleTrick('crossover');
+                    } else if (e.code === 'KeyC') {
+                        performDribbleTrick('between');
+                    } else if (e.code === 'KeyX') {
+                        performDribbleTrick('behind');
+                    } else if (e.code === 'KeyZ' || e.code === 'KeyR') {
+                        performDribbleTrick('spin');
+                    } else if (['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                        // Dvojklik do strany provede trik Mezi nohama
+                        const now = performance.now();
+                        if (lastTapDir.code === e.code && (now - lastTapDir.time) < 260) {
+                            performDribbleTrick('between');
+                        }
+                        lastTapDir = { code: e.code, time: now };
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            if ((e.code === 'Space' || e.code === 'KeyJ') && isShootHeld) {
+                isShootHeld = false;
+                if (game && game.shotMeter.active) {
+                    releasePlayerShot();
+                }
+            }
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!game || game.over) return;
+            const rect = canvas.getBoundingClientRect();
+            const nx = (e.clientX - rect.left) / rect.width;
+            const ny = (e.clientY - rect.top) / rect.height;
+
+            if (e.pointerType === 'touch') {
+                pointerTarget = {
+                    x: Math.max(50, Math.min(COURT.width - 50, nx * COURT.width)),
+                    y: Math.max(50, Math.min(COURT.depth - 40, ((ny - 0.25) / 0.7) * COURT.depth))
+                };
+            } else if (e.button === 0) {
+                isShootHeld = true;
+                triggerShootOrBlockPress();
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'touch' && pointerTarget) {
+                const rect = canvas.getBoundingClientRect();
+                const nx = (e.clientX - rect.left) / rect.width;
+                const ny = (e.clientY - rect.top) / rect.height;
+                pointerTarget = {
+                    x: Math.max(50, Math.min(COURT.width - 50, nx * COURT.width)),
+                    y: Math.max(50, Math.min(COURT.depth - 40, ((ny - 0.25) / 0.7) * COURT.depth))
+                };
+            }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (e.pointerType === 'touch') {
+                pointerTarget = null;
+            }
+            if (isShootHeld) {
+                isShootHeld = false;
+                if (game && game.shotMeter.active) {
+                    releasePlayerShot();
+                }
+            }
+        });
+
+        // Tlačítka driblinkových triků v liště pod hřištěm
+        document.querySelectorAll('[data-trick-btn]').forEach(btn => {
+            btn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                performDribbleTrick(btn.dataset.trickBtn);
+            });
+        });
+
+        const touchShootBtn = document.getElementById('touch-shoot');
+        touchShootBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            isShootHeld = true;
+            triggerShootOrBlockPress();
+        });
+        touchShootBtn.addEventListener('pointerup', (e) => {
+            e.preventDefault();
+            isShootHeld = false;
+            if (game && game.shotMeter.active) releasePlayerShot();
+        });
+        document.getElementById('touch-pass').addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            triggerPassOrSteal();
+        });
+
+        // Filtry konferencí a náhodný výběr týmů
+        document.querySelectorAll('.conf-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedConfFilter = btn.dataset.conf;
+                document.querySelectorAll('.conf-filter-btn').forEach(b => {
+                    b.className = 'conf-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+                });
+                btn.className = 'conf-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-orange-500 text-slate-950';
+                renderTeamSelection();
+            });
+        });
+
+        document.getElementById('btn-random-matchup').addEventListener('click', () => {
+            const idx1 = Math.floor(Math.random() * TEAMS.length);
+            let idx2 = Math.floor(Math.random() * TEAMS.length);
+            if (idx2 === idx1) idx2 = (idx1 + 1) % TEAMS.length;
+            selectedHomeId = TEAMS[idx1].id;
+            selectedAwayId = TEAMS[idx2].id;
+            renderTeamSelection();
+        });
+
+        // Tlačítka stažení hry a PWA modálu
+        document.getElementById('btn-download-game').addEventListener('click', downloadOfflineHTMLFile);
+        document.getElementById('btn-download-from-modal').addEventListener('click', downloadOfflineHTMLFile);
+        document.getElementById('btn-pwa-modal').addEventListener('click', () => {
+            document.getElementById('pwa-help-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-pwa').addEventListener('click', () => {
+            document.getElementById('pwa-help-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-ok-pwa').addEventListener('click', () => {
+            document.getElementById('pwa-help-modal').classList.add('hidden');
+        });
+
+        document.getElementById('btn-start-match').addEventListener('click', startMatch);
+        document.getElementById('btn-rematch').addEventListener('click', startMatch);
+
+        function returnToMenu() {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('gameover-modal').classList.add('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+            document.getElementById('btn-open-menu').classList.add('hidden');
+            drawHeroArenaIllustration();
+        }
+
+        document.getElementById('btn-back-teams').addEventListener('click', returnToMenu);
+        document.getElementById('btn-open-menu').addEventListener('click', returnToMenu);
+
+        function syncMeterButtonUI() {
+            const dot = document.getElementById('meter-status-dot');
+            const text = document.getElementById('meter-status-text');
+            if (gameSettings.showMeter) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = 'Meter: ZAP';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                text.textContent = 'Meter: VYP (+15%)';
+            }
+        }
+
+        document.getElementById('btn-toggle-meter').addEventListener('click', () => {
+            gameSettings.showMeter = !gameSettings.showMeter;
+            document.getElementById('select-meter-mode').value = gameSettings.showMeter ? 'on' : 'off';
+            syncMeterButtonUI();
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            audio.enabled = !audio.enabled;
+            document.getElementById('sound-icon').textContent = audio.enabled ? '🔊' : '🔇';
+            document.getElementById('sound-text').textContent = audio.enabled ? 'Zvuk' : 'Ztlumeno';
+        });
+
+        window.addEventListener('resize', () => {
+            if (game && !document.getElementById('game-screen').classList.contains('hidden')) {
+                resizeCanvas();
+            } else {
+                drawHeroArenaIllustration();
+            }
+        });
+
+        // Inicializace při načtení stránky
+        setupPWAAndManifest();
+        renderTeamSelection();
+        drawHeroArenaIllustration();
+    </script>
+</body>
+</html>
